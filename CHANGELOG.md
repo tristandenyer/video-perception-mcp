@@ -3,11 +3,18 @@
 All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
+- PATCH (1.0.x): small fixes and documentation; nothing a user needs to change.
+- MINOR (1.x.0): new features or larger changes in how something works, still compatible.
+- MAJOR (x.0.0): changes that break existing setups, tool names or results.
+
 ## [Unreleased]
 
-## [1.0.3] - 2026-12-12
+## [1.1.0] - 2026-12-12
 
-Fixes the two review items left open in 1.0.2.
+Fixes the two review items left open in 1.0.2. This is a minor version, not a patch,
+because download connections and audio memory handling changed, and proxy environment
+variables are no longer used for direct URL downloads. First published as 1.0.3 and
+renumbered the same day.
 
 Security
 - Direct video URL downloads now resolve each host once and connect to that checked
@@ -84,6 +91,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
-[1.0.3]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.3 [1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
+[1.1.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.0
+[1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
 [1.0.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.0

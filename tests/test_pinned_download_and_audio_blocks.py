@@ -1,4 +1,4 @@
-"""Version 1.0.3: downloads connect to the checked address; audio analysis runs in blocks."""
+"""Version 1.1.0: downloads connect to the checked address; audio analysis runs in blocks."""
 
 from __future__ import annotations
 
