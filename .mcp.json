@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "video-perception": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "video-perception-mcp", "serve"],
+      "env": {
+        "VIDEO_PERCEPTION_LOG_LEVEL": "WARNING"
+      }
+    }
+  }
+}

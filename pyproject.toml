@@ -1,0 +1,58 @@
+[project]
+name = "video-perception-mcp"
+version = "0.1.0"
+description = "Local-first video perception layer for AI agents, served over the Model Context Protocol."
+readme = "README.md"
+authors = [
+    { name = "Tristan Denyer" }
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "av>=19.1.0",
+    "mcp>=2.3.0",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "yt-dlp>=2026.12.12",
+]
+
+[project.optional-dependencies]
+transcribe = [
+    "faster-whisper>=1.2.1",
+]
+ocr = [
+    "pyobjc-framework-vision>=13.1 ; sys_platform == 'darwin'",
+]
+gemini = [
+    "google-genai>=3.9.0",
+]
+
+all = [
+    "video-perception-mcp[transcribe,ocr,gemini]",
+]
+
+[project.scripts]
+video-perception-mcp = "video_perception_mcp.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "slow: needs model downloads or long runtimes (deselect with -m 'not slow')",
+    "network: needs internet access",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[build-system]
+requires = ["uv_build>=0.10.4,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]

@@ -1,0 +1,51 @@
+# Security and privacy
+
+## Threat model
+
+The server runs on the user's machine and is driven by an AI agent. The agent's inputs can
+be influenced by untrusted content: the videos themselves, their captions, on-screen text,
+titles and descriptions, and web pages the agent read earlier. The main risks are:
+
+1. reading files the user did not intend to expose,
+2. making network requests to internal services (SSRF),
+3. exhausting disk, memory or CPU,
+4. sending private video to a third party without consent,
+5. prompt injection through text inside videos,
+6. exposing the server to the network.
+
+## Controls
+
+| Risk | Control | Where | Tested |
+|---|---|---|---|
+| File access | Local paths are resolved (symlinks followed) and must be inside `VIDEO_PERCEPTION_ALLOWED_ROOTS` (default: home directory); only video extensions are accepted; NUL bytes rejected. | `security.resolve_local_path` | yes: outside root, symlink escape, `..` traversal, wrong extension, cached video after its folder is removed |
+| Path injection via ids | `video_id` must match `^[A-Za-z0-9_-]{3,80}$` before it touches the filesystem or database. | `security.validate_video_id` | yes |
+| SSRF | Only http/https; no embedded credentials; every resolved address must be public (private, loopback, link-local, CGNAT, multicast, reserved and IPv4-mapped forms are blocked); redirects are followed manually and each hop is re-validated. | `security.validate_url`, `sources/http_file.py` | yes: 9 blocked URL forms, private host end-to-end |
+| Download size | `Content-Length` checked up front and the byte count enforced while streaming; yt-dlp gets `max_filesize`; network timeouts on every request. | `sources/` | limit logic tested; live download tested with YouTube |
+| Duration / resource use | Maximum video duration; frame cap per call; image byte budget per response; frame caps for motion (6,000) and tracking (3,000) analysis; cache size limit with LRU eviction; bounded job pool. | `config.py`, `engine.py` | yes |
+| Malicious media | All decoding goes through libav in-process via PyAV; errors become clear tool errors. Corrupt files are rejected at probe time. | `media.py` | yes: corrupted file |
+| Subprocesses | No shell. The only subprocesses are `tesseract` (fixed argv, image on stdin, timeout) and ffmpeg inside yt-dlp. | `security.run_command`, `analysis/ocr.py` | n/a |
+| SQL / search injection | Parameterised SQL everywhere; FTS5 queries are built from quoted terms only. | `store.py` | yes: FTS syntax injection attempts |
+| Cloud consent | Gemini is disabled unless `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key are set. Local/downloaded files are uploaded only with `authorize_upload=true` on that call; uploads are deleted after the request; every result states what data was sent; usage is recorded; an optional spending cap refuses calls once reached. | `providers/gemini.py`, `engine.analyze` | yes: disabled by default, upload refused without authorization, failure recorded, success path with a fake client |
+| Secrets | API keys are read from the environment only, never stored or logged. Tool results never echo them. | `providers/gemini.py` | by inspection |
+| Prompt injection | Captions, OCR, titles and descriptions are marked `untrusted` and every response that contains them carries a note telling the agent not to follow instructions inside them. The investigation prompt repeats this. The server itself never acts on text from a video. | `engine.py`, `server.py` | partly: flags present in tests |
+| Network exposure | stdio by default. HTTP binds to 127.0.0.1 with the SDK's DNS-rebinding protection (Host/Origin checks). Binding any other address is refused unless `VIDEO_PERCEPTION_HTTP_TOKEN` is set, which enables a constant-time bearer-token check. Request bodies are limited to 1 MB. | `server.run` | bearer middleware tested |
+| Path disclosure | Local absolute paths are not returned to the agent (only file names); `list_cached_videos` shows the data directory. | `sources/local.py` | yes |
+
+## Known gaps
+
+- **DNS rebinding between check and connect**: a hostname is resolved for the SSRF check
+  and resolved again by the HTTP library. A hostile DNS server could return a public
+  address first and a private one second. Mitigation would require connecting to the
+  checked IP directly; tracked in PLANS.md.
+- **yt-dlp** makes its own requests to YouTube hosts; the SSRF check covers the canonical
+  watch URL only.
+- **Decoder vulnerabilities**: libav bugs in malformed files are possible; keep PyAV
+  updated. Running the server in a sandbox or container gives stronger isolation.
+- **Copyright and platform terms** are the user's responsibility. The server does not
+  bypass DRM, logins or paywalls.
+- **Local transcription model download**: the first `transcribe_audio` call downloads the
+  whisper model from Hugging Face. No video data is sent.
+
+## Reporting
+
+This is a private project. Report problems to the repository owner directly.

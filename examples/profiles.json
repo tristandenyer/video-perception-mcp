@@ -1,0 +1,17 @@
+{
+  "slow_motion": {
+    "base": "physical_motion",
+    "description": "Every native frame for high-speed footage.",
+    "segment_fps": null,
+    "max_segment_frames": 40
+  },
+  "sports": {
+    "base": "general",
+    "description": "Fast action with a scoreboard.",
+    "focus": ["player movement", "ball", "scoreboard"],
+    "segment_fps": 10,
+    "max_segment_frames": 24,
+    "motion_fps": 15,
+    "ocr": true
+  }
+}

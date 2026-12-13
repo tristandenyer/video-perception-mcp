@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "video-perception": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "/ABSOLUTE/PATH/TO/video-perception-mcp", "--quiet", "video-perception-mcp", "serve"],
+      "env": {
+        "VIDEO_PERCEPTION_ALLOWED_ROOTS": "/Users/you/Movies:/Users/you/Downloads",
+        "VIDEO_PERCEPTION_LOG_LEVEL": "WARNING"
+      }
+    }
+  }
+}

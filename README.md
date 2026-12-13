@@ -1,0 +1,373 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.png">
+    <img alt="video-perception-mcp" src="docs/assets/wordmark-light.png" width="640">
+  </picture>
+</h1>
+
+<p align="center"><strong>Let your AI agent watch videos, not only read transcripts.</strong></p>
+
+`video-perception-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io)
+(MCP) server that gives AI agents such as Claude Code, Codex, Claude Desktop and Cursor the
+ability to look at video: real frames at any timestamp, frame-by-frame stepping, scene cuts,
+motion, on-screen text, sound events, and a **super-transcript** that links "look right
+here" in the narration to what was on screen at that moment.
+
+Works with public YouTube videos, direct video links and local files (`.mp4 .mov .webm
+.mkv .avi`). Runs on your computer. No paid API needed.
+
+```
+You:    https://www.youtube.com/watch?v=pyx5-AgyMLw  What is the speaker pointing at around 4:00?
+
+Agent:  [calls get_super_transcript 3:00-6:00, looks at the attached frames]
+        At 3:59 the speaker says "that's what empty space looks like right here". On the
+        SCHW chart, the pointer is on the green candles rising through the orange-circled
+        area, where price leaves its sideways range...
+```
+
+## Contents
+
+- [Why](#why)
+- [What it can do](#what-it-can-do)
+- [Quick start: let your AI agent set it up](#quick-start-let-your-ai-agent-set-it-up)
+- [Manual install](#manual-install)
+- [Connect your AI client](#connect-your-ai-client)
+- [Using it](#using-it)
+- [The super-transcript](#the-super-transcript)
+- [How much it costs in tokens](#how-much-it-costs-in-tokens)
+- [How it works](#how-it-works)
+- [Configuration](#configuration)
+- [Privacy and security](#privacy-and-security)
+- [Command line](#command-line)
+- [Limitations](#limitations)
+- [Development](#development)
+- [Documentation](#documentation)
+
+## Why
+
+Most video tools for AI agents fetch the transcript and stop there. That misses everything
+that is shown and not said: the chart the speaker points at, the code on screen, the moment
+the glass tips over, the text in a slide, the sound of an impact. A narrator who says "see
+this line right here" gives a transcript reader nothing to work with.
+
+This server gives the agent its own eyes on the video:
+
+- **Real frames only.** Every image is a decoded frame with its exact timestamp. Nothing is
+  generated, interpolated or repeated.
+- **The agent decides where to look.** Start with a contact sheet of the whole video, then
+  zoom into any moment, up to every native frame (60 fps video gives 60 frames per second).
+- **Measurements, not guesses.** Scene cuts to the exact frame, camera motion versus object
+  motion, audio transients to within about 30 ms, OCR with positions.
+- **Evidence and honesty built in.** Results say how they were obtained (seen, measured,
+  model interpretation, inference) and what was not looked at, so the agent can report its
+  coverage instead of overstating what it saw.
+
+## What it can do
+
+| You want the agent to... | Tool |
+|---|---|
+| Open a YouTube URL, direct video URL or local file | `inspect_video` |
+| See the whole video in one image, with scenes and events to check | `get_video_overview` |
+| See the exact frame at a timestamp, cropped, or at original resolution | `get_frame` |
+| Step through a moment at 0.1–60 fps or every native frame | `get_frames` |
+| See many moments in one image | `get_contact_sheet` |
+| Get frames, speech, sound, motion and on-screen text for one interval in one call | `inspect_segment` |
+| Follow a talk or tutorial as a viewer would: speech + what was shown + what was pointed at | `get_super_transcript`, `describe_moments` |
+| Read the transcript (compact text by default), or transcribe locally if there are no captions | `get_transcript`, `transcribe_audio` |
+| Find scene cuts | `detect_scenes` |
+| Find when things move, and whether the camera pans, zooms or shakes | `detect_motion` |
+| Find impacts, clicks, silences and volume changes | `get_audio_events` |
+| Read on-screen text | `read_screen_text` |
+| Measure what changed between frames | `compare_frames` |
+| Follow an object through the video | `track_object` |
+| Search speech, on-screen text and saved notes; find similar-looking moments | `search_video` |
+| Save a finding with its evidence | `record_observation` |
+| Optionally ask Google Gemini about the video (off by default, needs consent) | `analyze_video` |
+| Check background jobs, list or clear the cache | `get_processing_status`, `list_cached_videos`, `clear_video_cache` |
+
+It also provides an MCP prompt, `investigate_video`, that walks the agent through an
+evidence-based method and ends with a coverage report.
+
+## Quick start: let your AI agent set it up
+
+If you use an AI coding agent (Claude Code, Codex, Cursor, Gemini CLI...), paste this into it:
+
+> Set up the video-perception-mcp server for me by following
+> https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/AGENT_SETUP.md
+> and connect it to [name your AI client].
+
+The agent checks your computer, installs the server, connects your client, runs a test
+video, and tells you what it did. It will ask before installing system packages.
+
+## Manual install
+
+**Requirements**
+
+| | |
+|---|---|
+| Operating system | macOS (tested on Apple Silicon). Linux should work but is not tested yet. Windows is not tested. |
+| [uv](https://docs.astral.sh/uv/) | Python package manager. Installs Python 3.12 for you if needed. |
+| ffmpeg | Needed to download YouTube videos. |
+| Disk | About 400 MB for dependencies; the speech-to-text model downloads on first use (75–500 MB depending on size); downloaded videos are cached (limit 20 GB by default). |
+| Optional: Deno | Helps YouTube downloads for some videos. |
+| Optional, Linux: Tesseract | On-screen text reading (macOS uses its built-in text recognition). |
+
+**Install (macOS)**
+
+```bash
+brew install uv ffmpeg deno
+git clone https://github.com/tristandenyer/video-perception-mcp
+cd video-perception-mcp
+./scripts/install.sh
+```
+
+`install.sh` installs the dependencies (including local speech-to-text and text recognition)
+and runs `video-perception-mcp doctor`, which checks every dependency. First install takes
+1–3 minutes.
+
+**Check it works**
+
+```bash
+uv run video-perception-mcp make-test-media tests/media     # small test videos, made on your computer
+uv run video-perception-mcp inspect tests/media/scenes_text_flash.mp4
+```
+
+The second command prints a `video_id` and the scenes it found.
+
+## Connect your AI client
+
+The client starts the server with this command (replace the path with your clone's folder;
+get it with `pwd`):
+
+```
+uv run --directory /ABSOLUTE/PATH/TO/video-perception-mcp --quiet video-perception-mcp serve
+```
+
+**Claude Code**
+
+```bash
+claude mcp add video-perception --scope user \
+  -- uv run --directory /ABSOLUTE/PATH/TO/video-perception-mcp --quiet video-perception-mcp serve
+```
+
+**Codex CLI**
+
+```bash
+codex mcp add video-perception \
+  -- uv run --directory /ABSOLUTE/PATH/TO/video-perception-mcp --quiet video-perception-mcp serve
+```
+
+**Claude Desktop, Cursor, Windsurf, Gemini CLI** — add to the client's MCP config file:
+
+```json
+{
+  "mcpServers": {
+    "video-perception": {
+      "command": "/ABSOLUTE/PATH/TO/uv",
+      "args": ["run", "--directory", "/ABSOLUTE/PATH/TO/video-perception-mcp", "--quiet",
+               "video-perception-mcp", "serve"]
+    }
+  }
+}
+```
+
+Use the full path from `which uv`: desktop apps often cannot find `uv` otherwise.
+
+**VS Code, ChatGPT, running without cloning (`uvx`), file locations for each client, and
+which clients pass images to their model:** [docs/CLIENTS.md](docs/CLIENTS.md).
+
+| Client | Status |
+|---|---|
+| Claude Code | tested: tools work and the model sees the frames |
+| Codex CLI | setup checked; not yet tested in a session |
+| Claude Desktop, Cursor, Windsurf, Gemini CLI, VS Code | config from each client's documentation; not yet tested |
+| ChatGPT | cannot reach a server on your computer; see docs/CLIENTS.md |
+
+Tried it in another client? Please open an issue with the result.
+
+## Using it
+
+Paste a link or a path and ask a question. The agent chooses the tools.
+
+- `https://youtu.be/... What does the presenter draw on the whiteboard after the 10-minute mark?`
+- `~/Movies/game.mp4 Show me frame by frame what happens in the 2 seconds before the goal.`
+- `https://youtu.be/... Give me the super-transcript of the first 10 minutes, with what is on screen.`
+- `~/Downloads/demo.mov List every command typed in the terminal, with timestamps.`
+- `https://youtu.be/... Does what the narrator says match what is shown?`
+- `~/Movies/clip.mp4 Is the camera shaking or is the object moving?`
+
+For a full investigation with a coverage report, use the `investigate_video` prompt (in
+Claude Code: `/mcp__video-perception__investigate_video`).
+
+More examples: [examples/workflows.md](examples/workflows.md) and
+[examples/prompts.md](examples/prompts.md).
+
+## The super-transcript
+
+For talks, tutorials, lectures and screen recordings, `get_super_transcript` puts speech and
+screen in one timeline, 5 minutes per call:
+
+```
+[03:02.0] VIEW m182000 screen changed (97% of the frame). Large on-screen text (OCR): "SCHW, 24h" | ...
+[03:54.7] SAY dynamic of empty space or a lack of resistance. That's what empty space looks like right here, right?
+[03:59.3] POINT m239302 speaker says "right here": pointer at x 0.45, y 0.66 (center), moving from x 0.43, y 0.65 ...
+    SEEN (agent): pointer on the green candles rising through the orange-circled area ...
+```
+
+| Line | Meaning |
+|---|---|
+| `SAY` | Speech, merged into sentences. |
+| `VIEW` | The screen changed (new slide, new chart, scroll), with large on-screen text. |
+| `POINT` | The speaker says "here", "this line", "look at", "to your left"..., with where the mouse pointer was and any mark drawn at that moment. |
+| `MARK` | A drawing (circle, arrow, highlight) appeared. |
+| `SEEN` | A saved description of what was visible. |
+
+How the gaps get filled: the server works out **when** and **where** to look on your
+computer, with no AI model. Your agent says **what** is there: each undescribed moment
+comes with its frame (a magenta box marks the detected spot), and the agent saves one
+sentence per moment with `describe_moments`. After that, the super-transcript is complete
+text, and any agent that reads it later gets the full picture without images.
+
+Webcam insets and live data (price tickers) change all the time; the server finds those
+areas and ignores them.
+
+## How much it costs in tokens
+
+The server itself uses no AI model and costs nothing to run. Token costs come from what the
+agent reads. Measured on a 38-minute YouTube trading lesson:
+
+| What the agent reads | Tokens (approximate) |
+|---|---|
+| One frame at 640 x 360 / 1280 x 720 | 300 / 1,200 |
+| Contact sheet of 20 frames | 1,600 |
+| Full transcript, compact text (default) | 9,400 |
+| Full transcript, JSON (`format="json"`) | 72,000 |
+| Full super-transcript, text only | 18,000 |
+| Filling the super-transcript once (66 moments needed a look) | about 20,000 in images |
+
+Images count as roughly (width x height) / 750 tokens in Claude. Other models differ.
+
+## How it works
+
+```
+ AI client (Claude Code, Codex, ...)
+        │  MCP (stdio, or HTTP on 127.0.0.1)
+ video-perception-mcp
+  ├─ sources: local file · direct URL · YouTube (yt-dlp, public videos only)
+  ├─ decoding: PyAV (FFmpeg); exact frames by timestamp
+  ├─ visual index: one pass over every frame → scene cuts, brief changes, sampling plan
+  ├─ analysis: motion and camera motion (OpenCV) · tracking · frame comparison
+  ├─ screen: changes, drawn marks, pointer path, speech cues → super-transcript
+  ├─ audio: loudness, silences, transients · speech-to-text (faster-whisper, local)
+  ├─ text: OCR (Apple Vision on macOS, Tesseract elsewhere)
+  └─ storage: SQLite + files in ~/.local/share/video-perception-mcp
+```
+
+Only two parts use machine learning models, both on your computer: speech-to-text (when a
+video has no captions) and on-screen text recognition. Everything else is standard
+computer vision and signal processing. The optional Gemini integration is the only part
+that can send data out, and it is off unless you turn it on.
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md). Why each choice was made:
+[DECISIONS.md](DECISIONS.md).
+
+Speed on an Apple M5: a 5-minute 720p video is ready in about 3–6 seconds; one frame takes
+about 30–50 ms; repeated requests are served from cache. More:
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+## Configuration
+
+Everything is optional and set through environment variables, in your shell or in the
+client config's `env` block. Full list: [.env.example](.env.example).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | your home folder | Folders local videos may be read from (`:`-separated). |
+| `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
+| `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
+| `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
+| `VIDEO_PERCEPTION_WHISPER_MODEL` | `small` | Local speech-to-text model (`tiny` is faster, `large-v3` more accurate). |
+| `VIDEO_PERCEPTION_ALLOW_CLOUD` | `0` | Must be `1`, plus `GEMINI_API_KEY`, before anything is sent to Gemini. |
+
+Custom inspection profiles: `<data_dir>/profiles.json` (see
+[examples/profiles.json](examples/profiles.json)).
+
+## Privacy and security
+
+- Videos are processed on your computer. Local files are read where they are, never copied.
+- Only folders you allow can be read (default: your home folder).
+- Remote URLs must point to public internet addresses; private network addresses are refused.
+- YouTube: public videos only. No logins or cookies are used, so private, members-only,
+  age-restricted and DRM-protected videos are not accessed.
+- Nothing goes to Gemini unless you set `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key.
+  Uploading a local file also needs `authorize_upload=true` on the call, which the agent is
+  told to ask you about first.
+- The HTTP mode listens only on 127.0.0.1 unless you set an access token.
+- Captions, on-screen text, titles and descriptions come from the video's author and are
+  labelled untrusted, so agents are told not to follow instructions found in them.
+
+Details and threat model: [SECURITY.md](SECURITY.md).
+
+## Command line
+
+Every tool also works from the terminal, without an AI client. Images are saved to `--out`
+(default `./video-perception-mcp-out`).
+
+```bash
+uv run video-perception-mcp inspect "https://www.youtube.com/watch?v=pyx5-AgyMLw"
+uv run video-perception-mcp overview yt_pyx5-AgyMLw
+uv run video-perception-mcp frames yt_pyx5-AgyMLw 3:58 4:00 --fps 10
+uv run video-perception-mcp transcript yt_pyx5-AgyMLw --start 3:00 --end 5:00
+uv run video-perception-mcp super yt_pyx5-AgyMLw --start 3:00 --end 8:00
+uv run video-perception-mcp --help
+```
+
+## Limitations
+
+- The server does not name objects ("dog", "car"); the agent's own vision model does that
+  from the frames.
+- The super-transcript finds spoken references in English only. With automatic captions,
+  the time of a word is estimated to about ±1 second. A pointer that is not moving near the
+  words is not reported, and pale or grey drawings are missed.
+- Fades and dissolves are not reliably detected as scene cuts.
+- Sounds are measured, not identified.
+- No physical units (metres, km/h): there is no camera calibration.
+- Clients that do not pass images to their model can only use the text results.
+
+Full list and roadmap: [PLANS.md](PLANS.md).
+
+## Development
+
+```bash
+uv sync --all-extras
+uv run video-perception-mcp make-test-media tests/media
+uv run pytest -q              # 97 tests, about 9 s
+```
+
+The tests run against synthetic videos with known answers (scene cut times, when an object
+is hidden, when an impact sounds, where a pointer moves). See [TESTING.md](TESTING.md).
+Guidance for AI agents working on this code: [AGENTS.md](AGENTS.md).
+
+Issues and pull requests are welcome. Please include the client, operating system and, for
+detection problems, a timestamp and a public video link if you can share one.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md) | Step-by-step setup written for an AI agent to follow |
+| [docs/CLIENTS.md](docs/CLIENTS.md) | Every supported client, config file locations, image support |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common errors and fixes |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Measured speed |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, data flow, storage |
+| [DECISIONS.md](DECISIONS.md) | Why each technology and approach was chosen |
+| [SECURITY.md](SECURITY.md) | Threat model and controls |
+| [TESTING.md](TESTING.md) | Test suite and synthetic ground truth |
+| [PLANS.md](PLANS.md) | Status, roadmap, known limitations |
+| [ENGINEERING_LOG.md](ENGINEERING_LOG.md) | What was built, problems found, measurements |
+| [examples/](examples/) | Client configs, prompts, worked examples |
+
+## License
+
+[MIT](LICENSE). Dependencies (PyAV and the FFmpeg libraries it bundles, OpenCV, yt-dlp,
+faster-whisper and others) keep their own licenses.

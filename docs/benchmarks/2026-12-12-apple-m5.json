@@ -1,0 +1,46 @@
+{
+ "machine": "Apple M5",
+ "os": "macOS-27.2.1-arm64-arm-64bit",
+ "results": [
+  {
+   "file": "hd720_5min.mp4",
+   "inspect_cold_incl_index_and_audio_s": 5.948,
+   "inspect_cached_s": 0.001,
+   "get_frame_768_s": 0.047,
+   "get_frame_original_png_s": 0.037,
+   "get_frames_30_at_10fps_s": 0.101,
+   "contact_sheet_16_s": 0.294,
+   "overview_s": 0.346,
+   "detect_motion_60s_at_10fps_s": 2.638,
+   "detect_motion_cached_s": 0.001,
+   "inspect_segment_10s_general_s": 0.593,
+   "ocr_1_frame_s": 0.29,
+   "index_info": {
+    "interval_ms": 500,
+    "samples": 600,
+    "frames_decoded": 9000,
+    "seconds": 4.72
+   }
+  },
+  {
+   "file": "hd1080_2min.mp4",
+   "inspect_cold_incl_index_and_audio_s": 3.389,
+   "inspect_cached_s": 0.0,
+   "get_frame_768_s": 0.033,
+   "get_frame_original_png_s": 0.049,
+   "get_frames_30_at_10fps_s": 0.085,
+   "contact_sheet_16_s": 0.416,
+   "overview_s": 0.423,
+   "detect_motion_60s_at_10fps_s": 1.68,
+   "detect_motion_cached_s": 0.001,
+   "inspect_segment_10s_general_s": 0.444,
+   "ocr_1_frame_s": 0.098,
+   "index_info": {
+    "interval_ms": 250,
+    "samples": 480,
+    "frames_decoded": 3600,
+    "seconds": 3.19
+   }
+  }
+ ]
+}

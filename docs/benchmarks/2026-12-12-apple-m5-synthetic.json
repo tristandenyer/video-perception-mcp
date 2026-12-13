@@ -1,0 +1,46 @@
+{
+ "machine": "Apple M5",
+ "os": "macOS-27.2.1-arm64-arm-64bit",
+ "results": [
+  {
+   "file": "cliff_throw.mp4",
+   "inspect_cold_incl_index_and_audio_s": 0.508,
+   "inspect_cached_s": 0.0,
+   "get_frame_768_s": 0.008,
+   "get_frame_original_png_s": 0.004,
+   "get_frames_30_at_10fps_s": 0.005,
+   "contact_sheet_16_s": 0.035,
+   "overview_s": 0.034,
+   "detect_motion_60s_at_10fps_s": 0.119,
+   "detect_motion_cached_s": 0.0,
+   "inspect_segment_10s_general_s": 0.008,
+   "ocr_1_frame_s": 0.093,
+   "index_info": {
+    "interval_ms": 250,
+    "samples": 28,
+    "frames_decoded": 210,
+    "seconds": 0.05
+   }
+  },
+  {
+   "file": "scenes_text_flash.mp4",
+   "inspect_cold_incl_index_and_audio_s": 0.082,
+   "inspect_cached_s": 0.0,
+   "get_frame_768_s": 0.005,
+   "get_frame_original_png_s": 0.006,
+   "get_frames_30_at_10fps_s": 0.008,
+   "contact_sheet_16_s": 0.03,
+   "overview_s": 0.031,
+   "detect_motion_60s_at_10fps_s": 0.182,
+   "detect_motion_cached_s": 0.0,
+   "inspect_segment_10s_general_s": 0.014,
+   "ocr_1_frame_s": 0.028,
+   "index_info": {
+    "interval_ms": 250,
+    "samples": 36,
+    "frames_decoded": 270,
+    "seconds": 0.05
+   }
+  }
+ ]
+}
