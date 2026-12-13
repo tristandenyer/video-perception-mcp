@@ -32,6 +32,7 @@ Works with public YouTube videos, direct video links and local files (`.mp4 .mov
 ## Contents
 
 - [Why](#why)
+- [How it works](#how-it-works)
 - [What it can do](#what-it-can-do)
 - [Quick start: let your AI agent set it up](#quick-start-let-your-ai-agent-set-it-up)
 - [Manual install](#manual-install)
@@ -39,7 +40,6 @@ Works with public YouTube videos, direct video links and local files (`.mp4 .mov
 - [Using it](#using-it)
 - [The descriptive transcript](#the-descriptive-transcript)
 - [How much it costs in tokens](#how-much-it-costs-in-tokens)
-- [How it works](#how-it-works)
 - [Configuration](#configuration)
 - [Privacy and security](#privacy-and-security)
 - [Command line](#command-line)
@@ -66,6 +66,62 @@ This server gives the agent its own eyes on the video:
 - **Evidence and honesty built in.** Results say how they were obtained (seen, measured,
   model interpretation, inference) and what was not looked at, so the agent can report its
   coverage instead of overstating what it saw.
+
+## How it works
+
+```mermaid
+flowchart LR
+    user(["You"])
+    agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
+    src["YouTube<br/>video URL<br/>local file"]
+    gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
+
+    user <-->|"question ⇄ answer<br/>with timestamps"| agent
+    agent <-->|"MCP tool calls ⇄<br/>real frames,<br/>measurements, text"| server
+
+    subgraph pc["Your computer"]
+        server["video-perception-mcp"]
+        ingest["Ingest<br/>download or open,<br/>metadata, captions"]
+        index["Index<br/>scene cuts, screen<br/>changes, audio levels"]
+        cache[("Cache<br/>SQLite + files")]
+        subgraph tools["Tools the agent calls"]
+            direction TB
+            see["See<br/>exact frames, sequences,<br/>contact sheets"]
+            measure["Measure<br/>motion, camera, sound,<br/>on-screen text, tracking"]
+            readt["Read<br/>transcript, descriptive<br/>transcript, search"]
+        end
+        server -->|"first use"| ingest --> index --> cache
+        server --> tools
+        cache --> tools
+    end
+
+    src --> ingest
+    server -.-> gemini
+```
+
+1. You give your AI agent a video and a question.
+2. The agent calls this server's tools over MCP. The first time a video is used, the server
+   downloads or opens it and builds an index (scene cuts, screen changes, audio levels),
+   cached on your computer.
+3. The tools return real frames, measurements and text. The agent looks at the frames
+   itself, and can save what it saw (`describe_moments`) so later answers need no images.
+4. The agent answers with timestamps and says which parts of the video it checked.
+
+Main components: PyAV (FFmpeg) for exact frame decoding, OpenCV for motion, tracking and
+screen changes, yt-dlp for public YouTube videos, faster-whisper for local speech-to-text,
+Apple Vision or Tesseract for on-screen text, SQLite for the cache.
+
+Only two parts use machine learning models, both on your computer: speech-to-text (when a
+video has no captions) and on-screen text recognition. Everything else is standard
+computer vision and signal processing. The optional Gemini integration is the only part
+that can send data out, and it is off unless you turn it on.
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md). Why each choice was made:
+[DECISIONS.md](DECISIONS.md).
+
+Speed on an Apple M5: a 5-minute 720p video is ready in about 3–6 seconds; one frame takes
+about 30–50 ms; repeated requests are served from cache. More:
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## What it can do
 
@@ -297,62 +353,6 @@ agent reads. Measured on a 38-minute YouTube trading lesson:
 | Filling the descriptive transcript once (66 moments needed a look) | about 20,000 in images |
 
 Images count as roughly (width x height) / 750 tokens in Claude. Other models differ.
-
-## How it works
-
-```mermaid
-flowchart LR
-    user(["You"])
-    agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
-    src["YouTube<br/>video URL<br/>local file"]
-    gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
-
-    user <-->|"question ⇄ answer<br/>with timestamps"| agent
-    agent <-->|"MCP tool calls ⇄<br/>real frames,<br/>measurements, text"| server
-
-    subgraph pc["Your computer"]
-        server["video-perception-mcp"]
-        ingest["Ingest<br/>download or open,<br/>metadata, captions"]
-        index["Index<br/>scene cuts, screen<br/>changes, audio levels"]
-        cache[("Cache<br/>SQLite + files")]
-        subgraph tools["Tools the agent calls"]
-            direction TB
-            see["See<br/>exact frames, sequences,<br/>contact sheets"]
-            measure["Measure<br/>motion, camera, sound,<br/>on-screen text, tracking"]
-            readt["Read<br/>transcript, descriptive<br/>transcript, search"]
-        end
-        server -->|"first use"| ingest --> index --> cache
-        server --> tools
-        cache --> tools
-    end
-
-    src --> ingest
-    server -.-> gemini
-```
-
-1. You give your AI agent a video and a question.
-2. The agent calls this server's tools over MCP. The first time a video is used, the server
-   downloads or opens it and builds an index (scene cuts, screen changes, audio levels),
-   cached on your computer.
-3. The tools return real frames, measurements and text. The agent looks at the frames
-   itself, and can save what it saw (`describe_moments`) so later answers need no images.
-4. The agent answers with timestamps and says which parts of the video it checked.
-
-Main components: PyAV (FFmpeg) for exact frame decoding, OpenCV for motion, tracking and
-screen changes, yt-dlp for public YouTube videos, faster-whisper for local speech-to-text,
-Apple Vision or Tesseract for on-screen text, SQLite for the cache.
-
-Only two parts use machine learning models, both on your computer: speech-to-text (when a
-video has no captions) and on-screen text recognition. Everything else is standard
-computer vision and signal processing. The optional Gemini integration is the only part
-that can send data out, and it is off unless you turn it on.
-
-Details: [ARCHITECTURE.md](ARCHITECTURE.md). Why each choice was made:
-[DECISIONS.md](DECISIONS.md).
-
-Speed on an Apple M5: a 5-minute 720p video is ready in about 3–6 seconds; one frame takes
-about 30–50 ms; repeated requests are served from cache. More:
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration
 

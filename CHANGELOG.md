@@ -3,6 +3,10 @@
 All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
+## [Unreleased]
+
+- README: "How it works" (with the diagram) moved up, directly after "Why".
+
 ## [1.0.2] - 2026-12-12
 
 Fixes from an independent code review, plus documentation.
