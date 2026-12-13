@@ -127,6 +127,9 @@ def bench(media_dir: Path, iterations: int = 1) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="video-perception-mcp", description="Video perception layer for AI agents.")
+    from . import __version__
+
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--out", default="./video-perception-mcp-out", help="Directory for images written by commands.")
     sub = p.add_subparsers(dest="cmd", required=True)
 

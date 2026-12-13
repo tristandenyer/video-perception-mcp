@@ -15,6 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError as MCPToolError
 from mcp_types import ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
+from . import __version__
 from .config import Settings, load_settings
 from .engine import ToolError, ToolOutput, VideoService
 from .media import MediaError
@@ -70,7 +71,7 @@ def _call(fn, *args, **kwargs) -> list[TextContent | ImageContent]:
 def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoService]:
     settings = settings or load_settings()
     svc = VideoService(settings)
-    mcp = MCPServer(name="video-perception", title="Video Perception", instructions=INSTRUCTIONS, version="0.1.0")
+    mcp = MCPServer(name="video-perception", title="Video Perception", instructions=INSTRUCTIONS, version=__version__)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
                                           open_world_hint=True), structured_output=False)
