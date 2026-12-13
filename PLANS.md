@@ -8,7 +8,7 @@
 | 2. Intelligent inspection | scene detection (frame-accurate cuts), motion + camera motion, adaptive sampling (4 passes), OCR, `inspect_segment` | **done**, tested against ground truth |
 | 3. Advanced perception | object tracking, audio events, text + perceptual-hash search, inspection profiles, local transcription | **done** except semantic visual embeddings and a bundled object detector (see roadmap) |
 | 4. External providers | provider interface, Gemini (YouTube by URL, uploads with consent), privacy controls, usage/cost tracking, budget cap | **done**; tested with a fake client only, no live Gemini call made |
-| Super-transcript (added) | compact transcript, screen-change analysis, speech cues linked to pointer and drawn marks, saved moment descriptions | **done**, tested on a synthetic screen recording and checked by eye on a real 38-minute video |
+| Descriptive transcript (added) | compact transcript, screen-change analysis, speech cues linked to pointer and drawn marks, saved moment descriptions | **done**, tested on a synthetic screen recording and checked by eye on a real 38-minute video |
 | 5. Hardening | benchmarks, security tests, install script, client compatibility, documentation | **mostly done**; real-client sessions not yet run (see docs/CLIENTS.md) |
 
 ## Prioritized roadmap
@@ -18,7 +18,7 @@ Ordered by value to the core goal (agents reaching evidence-based conclusions ab
 1. **Verify real clients end to end.** Approve the project server in Claude Code and run one
    investigation; run the same in Codex. Record results in docs/CLIENTS.md. (Needs the
    user: approval prompt, and model usage on their account.)
-2. **Super-transcript follow-ups.** (a) Optional automatic descriptions of moments with Gemini
+2. **Descriptive transcript follow-ups.** (a) Optional automatic descriptions of moments with Gemini
    when the user allows cloud use (one batched request per page, not per moment). (b) Mark
    detection is tuned on charts and synthetic video; test it on slides with laser pointers,
    whiteboard drawing and code editors. (c) Word timings from YouTube's caption format
@@ -47,7 +47,7 @@ Ordered by value to the core goal (agents reaching evidence-based conclusions ab
 ## Known limitations
 
 - No semantic object labels from the server itself; the agent's vision model names things.
-- Super-transcript: speech cues are found by phrase matching (English only); cue times inside a
+- Descriptive transcript: speech cues are found by phrase matching (English only); cue times inside a
   caption are estimated from the word's position in the caption (about ±1 s for automatic
   captions). A pointer that does not move near the words is not reported. Drawn marks are
   detected as new strongly coloured pixels; pale or grey annotations are missed.

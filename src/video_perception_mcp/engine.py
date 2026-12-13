@@ -864,7 +864,7 @@ class VideoService:
             "reminder": "A transcript is not visual evidence. " + UNTRUSTED_NOTE,
         })
 
-    # ------------------------------------------------------------------ super-transcript
+    # ------------------------------------------------------------------ descriptive transcript
     SCREEN_CHUNK_MS = 60_000
     SCREEN_INTERVAL_MS = 500
 
@@ -912,7 +912,7 @@ class VideoService:
         return {o["processing_metadata"].get("moment_id"): o for o in self.store.get_observations(video_id)
                 if o.get("observation_type") == "moment_description"}
 
-    def super_transcript(self, video_id: str, start: float | str | None = None, end: float | str | None = None,
+    def descriptive_transcript(self, video_id: str, start: float | str | None = None, end: float | str | None = None,
                          max_images: int = 8, image_width: int = 640, include_described_images: bool = False,
                          format: str = "text") -> ToolOutput:
         meta, path = self._video(video_id)
@@ -920,7 +920,7 @@ class VideoService:
         dur = int(meta.duration_s * 1000)
         e = self._clamp(meta, s, parse_ts(end, min(dur, s + 5 * 60_000)))[1]
         if e - s > 10 * 60_000:
-            raise ToolError("get_super_transcript covers at most 10 minutes per call. Page with start/end.")
+            raise ToolError("get_descriptive_transcript covers at most 10 minutes per call. Page with start/end.")
         max_images = max(0, min(max_images, 24))
         image_width = max(256, min(image_width, 1024))
 
@@ -1010,12 +1010,12 @@ class VideoService:
                 "next_start": fmt_ts(e) if e < dur else None, "untrusted_content_note": UNTRUSTED_NOTE,
             }, images)
 
-        text = _render_super(video_id, meta, s, e, dur, src, lines, moments, masked, obs_notes, len(images),
+        text = _render_descriptive(video_id, meta, s, e, dur, src, lines, moments, masked, obs_notes, len(images),
                              budget_note)
         return ToolOutput({"_text": text}, images)
 
     def describe_moments(self, video_id: str, descriptions: list[dict], author: str = "agent") -> ToolOutput:
-        """Save what was visible at super-transcript moments. Later calls show these instead of images."""
+        """Save what was visible at descriptive transcript moments. Later calls show these instead of images."""
         meta, _ = self._video(video_id)
         dur = int(meta.duration_s * 1000)
         saved, errors = [], []
@@ -1044,7 +1044,7 @@ class VideoService:
         if obs_list:
             self.store.put_observations(video_id, obs_list)
         return ToolOutput({"video_id": video_id, "saved": saved, "errors": errors,
-                           "next": "Call get_super_transcript again: saved moments now show as SEEN lines without "
+                           "next": "Call get_descriptive_transcript again: saved moments now show as SEEN lines without "
                                    "images, and the next undescribed moments get images."})
 
     # ------------------------------------------------------------------ OCR
@@ -1546,7 +1546,7 @@ def _headline_text(lines: list[dict], masked: list[dict], limit: int = 6) -> lis
     return [" ".join(ln["text"].split())[:120] for ln in good[:limit]]
 
 
-def _render_super(video_id: str, meta, s: int, e: int, dur: int, src: str | None, lines: list[dict],
+def _render_descriptive(video_id: str, meta, s: int, e: int, dur: int, src: str | None, lines: list[dict],
                   moments: list[dict], masked: list[dict], notes: list[dict], n_images: int,
                   budget_note: str | None) -> str:
     events: list[tuple[int, int, str]] = []
@@ -1594,7 +1594,7 @@ def _render_super(video_id: str, meta, s: int, e: int, dur: int, src: str | None
 
     pending = [m for m in moments if m.get("needs_look") and not m.get("description")]
     looked = [m for m in moments if m.get("needs_look")]
-    head = [f"SUPER-TRANSCRIPT {video_id} | {fmt_ts(s)}-{fmt_ts(e)} of {fmt_ts(dur)}"
+    head = [f"DESCRIPTIVE TRANSCRIPT {video_id} | {fmt_ts(s)}-{fmt_ts(e)} of {fmt_ts(dur)}"
             + (f" | next page: start={fmt_ts(e)}" if e < dur - 500 else " | end of video"),
             f"Speech: {src} ({PROVENANCE.get(src, src)})." if src else "Speech: no transcript (call transcribe_audio).",
             "Screen: compared every 0.5 s on this computer. Changes shorter than 0.5 s can be missed."]
@@ -1613,7 +1613,7 @@ def _render_super(video_id: str, meta, s: int, e: int, dur: int, src: str | None
         foot.append("TO FILL THE GAPS: look at each attached image, then call describe_moments with one entry per "
                     "moment id: what is on screen and exactly what the speaker points at (chart element, price "
                     "level, text, button, arrow). Describe what is visible, not what the speaker claims. Then call "
-                    "get_super_transcript again with the same range; described moments drop their images and the "
+                    "get_descriptive_transcript again with the same range; described moments drop their images and the "
                     "next undescribed ones get images.")
         if any(not m.get("image_attached") for m in pending):
             foot.append("Some undescribed moments have no image in this call (image limit): "

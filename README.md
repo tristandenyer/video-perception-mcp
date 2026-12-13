@@ -10,7 +10,7 @@
 `video-perception-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP) server that gives AI agents such as Claude Code, Codex, Claude Desktop and Cursor the
 ability to look at video: real frames at any timestamp, frame-by-frame stepping, scene cuts,
-motion, on-screen text, sound events, and a **super-transcript** that links "look right
+motion, on-screen text, sound events, and a **descriptive transcript** that links "look right
 here" in the narration to what was on screen at that moment.
 
 Works with public YouTube videos, direct video links and local files (`.mp4 .mov .webm
@@ -19,7 +19,7 @@ Works with public YouTube videos, direct video links and local files (`.mp4 .mov
 ```
 You:    https://www.youtube.com/watch?v=pyx5-AgyMLw  What is the speaker pointing at around 4:00?
 
-Agent:  [calls get_super_transcript 3:00-6:00, looks at the attached frames]
+Agent:  [calls get_descriptive_transcript 3:00-6:00, looks at the attached frames]
         At 3:59 the speaker says "that's what empty space looks like right here". On the
         SCHW chart, the pointer is on the green candles rising through the orange-circled
         area, where price leaves its sideways range...
@@ -33,7 +33,7 @@ Agent:  [calls get_super_transcript 3:00-6:00, looks at the attached frames]
 - [Manual install](#manual-install)
 - [Connect your AI client](#connect-your-ai-client)
 - [Using it](#using-it)
-- [The super-transcript](#the-super-transcript)
+- [The descriptive transcript](#the-descriptive-transcript)
 - [How much it costs in tokens](#how-much-it-costs-in-tokens)
 - [How it works](#how-it-works)
 - [Configuration](#configuration)
@@ -72,7 +72,7 @@ This server gives the agent its own eyes on the video:
 | Step through a moment at 0.1–60 fps or every native frame | `get_frames` |
 | See many moments in one image | `get_contact_sheet` |
 | Get frames, speech, sound, motion and on-screen text for one interval in one call | `inspect_segment` |
-| Follow a talk or tutorial as a viewer would: speech + what was shown + what was pointed at | `get_super_transcript`, `describe_moments` |
+| Follow a talk or tutorial as a viewer would: speech + what was shown + what was pointed at | `get_descriptive_transcript`, `describe_moments` |
 | Read the transcript (compact text by default), or transcribe locally if there are no captions | `get_transcript`, `transcribe_audio` |
 | Find scene cuts | `detect_scenes` |
 | Find when things move, and whether the camera pans, zooms or shakes | `detect_motion` |
@@ -105,14 +105,14 @@ video, and tells you what it did. It will ask before installing system packages.
 
 | | |
 |---|---|
-| Operating system | macOS (tested on Apple Silicon). Linux should work but is not tested yet. Windows is not tested. |
+| Operating system | macOS: tested on Apple Silicon. Linux and Windows: install steps below; not yet tested by the project. Reports welcome. |
 | [uv](https://docs.astral.sh/uv/) | Python package manager. Installs Python 3.12 for you if needed. |
 | ffmpeg | Needed to download YouTube videos. |
 | Disk | About 400 MB for dependencies; the speech-to-text model downloads on first use (75–500 MB depending on size); downloaded videos are cached (limit 20 GB by default). |
 | Optional: Deno | Helps YouTube downloads for some videos. |
-| Optional, Linux: Tesseract | On-screen text reading (macOS uses its built-in text recognition). |
+| Linux and Windows: Tesseract | Reads on-screen text. macOS uses its built-in text recognition instead. Without it, everything except on-screen text reading still works. |
 
-**Install (macOS)**
+### macOS
 
 ```bash
 brew install uv ffmpeg deno
@@ -125,7 +125,48 @@ cd video-perception-mcp
 and runs `video-perception-mcp doctor`, which checks every dependency. First install takes
 1–3 minutes.
 
-**Check it works**
+### Linux
+
+Not yet tested by the project. Debian and Ubuntu:
+
+```bash
+sudo apt install git ffmpeg tesseract-ocr
+curl -LsSf https://astral.sh/uv/install.sh | sh      # installs uv; open a new terminal afterwards
+git clone https://github.com/tristandenyer/video-perception-mcp
+cd video-perception-mcp
+./scripts/install.sh
+```
+
+Fedora: `sudo dnf install git ffmpeg tesseract` (ffmpeg comes from the RPM Fusion
+repository). Arch: `sudo pacman -S git uv ffmpeg tesseract tesseract-data-eng deno`.
+Deno for other distributions: https://docs.deno.com/runtime/getting_started/installation/.
+
+### Windows
+
+Not yet tested by the project. In PowerShell:
+
+```powershell
+winget install --id astral-sh.uv
+winget install --id Git.Git
+winget install --id Gyan.FFmpeg
+winget install --id UB-Mannheim.TesseractOCR
+winget install --id DenoLand.Deno                    # optional
+# Open a new PowerShell window so the new commands are found, then:
+git clone https://github.com/tristandenyer/video-perception-mcp
+cd video-perception-mcp
+uv sync --all-extras
+uv run video-perception-mcp doctor
+```
+
+`scripts/install.sh` is a bash script, so Windows uses the two `uv` commands instead. If
+`doctor` reports that Tesseract is missing, add its folder (usually
+`C:\Program Files\Tesseract-OCR`) to your `PATH` and open a new window.
+
+On Windows, separate folders in `VIDEO_PERCEPTION_ALLOWED_ROOTS` with `;` instead of `:`, and
+in JSON client configs write paths with forward slashes (`C:/Users/you/video-perception-mcp`)
+or doubled backslashes (`C:\\Users\\you\\video-perception-mcp`).
+
+### Check it works
 
 ```bash
 uv run video-perception-mcp make-test-media tests/media     # small test videos, made on your computer
@@ -171,7 +212,8 @@ codex mcp add video-perception \
 }
 ```
 
-Use the full path from `which uv`: desktop apps often cannot find `uv` otherwise.
+Use the full path of `uv` (`which uv` on macOS and Linux, `where.exe uv` on Windows): desktop
+apps often cannot find `uv` otherwise.
 
 **VS Code, ChatGPT, running without cloning (`uvx`), file locations for each client, and
 which clients pass images to their model:** [docs/CLIENTS.md](docs/CLIENTS.md).
@@ -191,7 +233,7 @@ Paste a link or a path and ask a question. The agent chooses the tools.
 
 - `https://youtu.be/... What does the presenter draw on the whiteboard after the 10-minute mark?`
 - `~/Movies/game.mp4 Show me frame by frame what happens in the 2 seconds before the goal.`
-- `https://youtu.be/... Give me the super-transcript of the first 10 minutes, with what is on screen.`
+- `https://youtu.be/... Give me the descriptive transcript of the first 10 minutes, with what is on screen.`
 - `~/Downloads/demo.mov List every command typed in the terminal, with timestamps.`
 - `https://youtu.be/... Does what the narrator says match what is shown?`
 - `~/Movies/clip.mp4 Is the camera shaking or is the object moving?`
@@ -202,9 +244,12 @@ Claude Code: `/mcp__video-perception__investigate_video`).
 More examples: [examples/workflows.md](examples/workflows.md) and
 [examples/prompts.md](examples/prompts.md).
 
-## The super-transcript
+## The descriptive transcript
 
-For talks, tutorials, lectures and screen recordings, `get_super_transcript` puts speech and
+A descriptive transcript is the accessibility term (used in the W3C's web accessibility
+guidance) for a transcript that also describes what is shown, not only what is said.
+
+For talks, tutorials, lectures and screen recordings, `get_descriptive_transcript` puts speech and
 screen in one timeline, 5 minutes per call:
 
 ```
@@ -225,7 +270,7 @@ screen in one timeline, 5 minutes per call:
 How the gaps get filled: the server works out **when** and **where** to look on your
 computer, with no AI model. Your agent says **what** is there: each undescribed moment
 comes with its frame (a magenta box marks the detected spot), and the agent saves one
-sentence per moment with `describe_moments`. After that, the super-transcript is complete
+sentence per moment with `describe_moments`. After that, the descriptive transcript is complete
 text, and any agent that reads it later gets the full picture without images.
 
 Webcam insets and live data (price tickers) change all the time; the server finds those
@@ -242,8 +287,8 @@ agent reads. Measured on a 38-minute YouTube trading lesson:
 | Contact sheet of 20 frames | 1,600 |
 | Full transcript, compact text (default) | 9,400 |
 | Full transcript, JSON (`format="json"`) | 72,000 |
-| Full super-transcript, text only | 18,000 |
-| Filling the super-transcript once (66 moments needed a look) | about 20,000 in images |
+| Full descriptive transcript, text only | 18,000 |
+| Filling the descriptive transcript once (66 moments needed a look) | about 20,000 in images |
 
 Images count as roughly (width x height) / 750 tokens in Claude. Other models differ.
 
@@ -257,7 +302,7 @@ Images count as roughly (width x height) / 750 tokens in Claude. Other models di
   ├─ decoding: PyAV (FFmpeg); exact frames by timestamp
   ├─ visual index: one pass over every frame → scene cuts, brief changes, sampling plan
   ├─ analysis: motion and camera motion (OpenCV) · tracking · frame comparison
-  ├─ screen: changes, drawn marks, pointer path, speech cues → super-transcript
+  ├─ screen: changes, drawn marks, pointer path, speech cues → descriptive transcript
   ├─ audio: loudness, silences, transients · speech-to-text (faster-whisper, local)
   ├─ text: OCR (Apple Vision on macOS, Tesseract elsewhere)
   └─ storage: SQLite + files in ~/.local/share/video-perception-mcp
@@ -282,7 +327,7 @@ client config's `env` block. Full list: [.env.example](.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | your home folder | Folders local videos may be read from (`:`-separated). |
+| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | your home folder | Folders local videos may be read from (separated by `:`, or `;` on Windows). |
 | `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
 | `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
 | `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
@@ -318,7 +363,7 @@ uv run video-perception-mcp inspect "https://www.youtube.com/watch?v=pyx5-AgyMLw
 uv run video-perception-mcp overview yt_pyx5-AgyMLw
 uv run video-perception-mcp frames yt_pyx5-AgyMLw 3:58 4:00 --fps 10
 uv run video-perception-mcp transcript yt_pyx5-AgyMLw --start 3:00 --end 5:00
-uv run video-perception-mcp super yt_pyx5-AgyMLw --start 3:00 --end 8:00
+uv run video-perception-mcp descriptive-transcript yt_pyx5-AgyMLw --start 3:00 --end 8:00
 uv run video-perception-mcp --help
 ```
 
@@ -326,7 +371,7 @@ uv run video-perception-mcp --help
 
 - The server does not name objects ("dog", "car"); the agent's own vision model does that
   from the frames.
-- The super-transcript finds spoken references in English only. With automatic captions,
+- The descriptive transcript finds spoken references in English only. With automatic captions,
   the time of a word is estimated to about ±1 second. A pointer that is not moving near the
   words is not reported, and pale or grey drawings are missed.
 - Fades and dissolves are not reliably detected as scene cuts.

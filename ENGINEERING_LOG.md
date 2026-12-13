@@ -69,7 +69,7 @@
 - See PLANS.md roadmap. First item: real-client sessions in Claude Code and Codex.
 
 
-## 2026-12-12 (later): compact transcript and super-transcript
+## 2026-12-12 (later): compact transcript and descriptive transcript
 
 ### Built
 - `get_transcript` text format (default): about 9,400 tokens for a 38-minute video
@@ -77,7 +77,7 @@
 - `analysis/screen.py`: screen changes every 0.5 s (view change, scroll, drawn mark,
   masked constantly changing areas), speech cues ("here", "this line", "look at", ...),
   dense pointer search around each cue, sentence merging.
-- `get_super_transcript` and `describe_moments` tools; CLI `super` and `describe`.
+- `get_descriptive_transcript` and `describe_moments` tools; CLI `descriptive-transcript` and `describe`.
 - Synthetic `screen_tutorial` video: webcam noise, moving pointer, a price label that
   follows the pointer on the axis (decoy), an orange circle drawn during "right here",
   a cut. Six new tests.
@@ -93,7 +93,7 @@
 | Images spent on chart redraws | redraws ranked like new screens | only spoken references and new screens need a look; redraws grouped |
 
 ### Measurements (Apple M5, 38-minute 720p60 screen recording, automatic captions)
-- First full pass of the super-transcript, all 8 pages: 40 s; cached repeat: 3 s.
+- First full pass of the descriptive transcript, all 8 pages: 40 s; cached repeat: 3 s.
 - Text for the whole video: about 18,000 tokens. Moments needing a look: 66
   (56 spoken references, 10 new screens); a pointer path was found for 45 of the 56.
 - Pointer positions checked by eye on 7 moments between 3:00 and 6:00: all 7 on the

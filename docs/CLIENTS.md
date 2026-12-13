@@ -15,8 +15,11 @@ Replace `/ABSOLUTE/PATH/TO/video-perception-mcp` with the folder you cloned. Get
 
 **Desktop apps and `uv`:** apps started from the Dock or Start menu often do not see your
 shell's `PATH`, so `"command": "uv"` fails with "command not found" or "spawn uv ENOENT".
-Use the full path from `which uv` (for example `/opt/homebrew/bin/uv` or
-`/Users/you/.local/bin/uv`).
+Use the full path from `which uv` (macOS, Linux) or `where.exe uv` (Windows), for example
+`/opt/homebrew/bin/uv`, `/home/you/.local/bin/uv` or `C:/Users/you/.local/bin/uv.exe`.
+
+**Windows paths in JSON:** use forward slashes (`C:/Users/you/video-perception-mcp`) or
+doubled backslashes (`C:\\Users\\you\\video-perception-mcp`).
 
 ## Verification status
 
@@ -88,6 +91,7 @@ setting above allows 5 minutes. Long work also runs in the background, and
 Settings → Developer → Edit Config, or edit the file directly:
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+- Linux: no official Claude Desktop app.
 
 ```json
 {

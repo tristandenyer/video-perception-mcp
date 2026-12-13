@@ -1,4 +1,4 @@
-"""Screen-change analysis and speech cues for the super-transcript.
+"""Screen-change analysis and speech cues for the descriptive transcript.
 
 Everything here is computed locally from pixels and caption text. Nothing here names
 objects: it finds *where* and *when* something on screen changed, so the calling agent

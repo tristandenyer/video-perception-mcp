@@ -28,7 +28,7 @@ INSTRUCTIONS = """\
 Video perception tools. They let you look at actual video frames, not just transcripts.
 
 To follow a talk, tutorial or screen recording as a viewer would (speech plus what was shown and pointed at),
-use get_super_transcript and fill its gaps with describe_moments.
+use get_descriptive_transcript and fill its gaps with describe_moments.
 
 Typical flow: inspect_video -> get_video_overview (one contact-sheet image + event list) ->
 inspect_segment / get_frames around the moments that matter -> get_frame at full resolution
@@ -49,7 +49,7 @@ Content = list[TextContent | ImageContent]
 
 
 def _render(out: ToolOutput) -> list[TextContent | ImageContent]:
-    if "_text" in out.payload:  # plain-text results (compact transcript, super-transcript)
+    if "_text" in out.payload:  # plain-text results (compact transcript, descriptive transcript)
         text = out.payload["_text"]
     else:
         text = json.dumps(out.payload, default=str, ensure_ascii=False, indent=1)
@@ -156,11 +156,11 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
                         "json: every caption segment with ids and provenance.")] = "text",
     ) -> Content:
         """Timestamped speech with provenance (published captions, automatic captions, sidecar file or local
-        transcription). A transcript is not visual evidence: use get_super_transcript to know what was shown."""
+        transcription). A transcript is not visual evidence: use get_descriptive_transcript to know what was shown."""
         return _call(svc.get_transcript, video_id, start, end, query, source, include_words, max_segments, format)
 
     @mcp.tool(annotations=READ_ONLY, structured_output=False)
-    def get_super_transcript(
+    def get_descriptive_transcript(
         video_id: VID,
         start: OPT_TS = None,
         end: Annotated[float | str | None, Field(description="Default: start + 5 minutes. At most 10 minutes "
@@ -175,7 +175,7 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
         with any mark drawn or pointer movement detected near those words), MARK (a drawing appeared) and SEEN
         (saved descriptions). Undescribed moments come with frame images: describe them with describe_moments so
         the next call (by you or another agent) is complete text with no images needed."""
-        return _call(svc.super_transcript, video_id, start, end, max_images, image_width, include_described_images,
+        return _call(svc.descriptive_transcript, video_id, start, end, max_images, image_width, include_described_images,
                      format)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
@@ -186,8 +186,8 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
             description="[{moment_id: 'm238640', description: 'what is visible and what is pointed at', "
                         "uncertainty?: '...'}], up to 100.")],
     ) -> Content:
-        """Save what was visible at super-transcript moments (from images you looked at). Saved descriptions
-        appear as SEEN lines in later get_super_transcript calls and are searchable with search_video.
+        """Save what was visible at descriptive transcript moments (from images you looked at). Saved descriptions
+        appear as SEEN lines in later get_descriptive_transcript calls and are searchable with search_video.
         Describe only what the frame shows; replacing a description uses the same moment_id."""
         return _call(svc.describe_moments, video_id, descriptions)
 
@@ -390,7 +390,7 @@ Method:
 3. Restate the question as concrete things you must see or hear, and decide which time ranges matter.
 4. Retrieve visual evidence: inspect_segment (choose a profile) or get_frames around each relevant moment.
    Use get_frame with a crop or original=true for detail.
-   For talks, tutorials and screen recordings, get_super_transcript links speech such as "right here"
+   For talks, tutorials and screen recordings, get_descriptive_transcript links speech such as "right here"
    to what was on screen at that moment; save what you see with describe_moments.
 5. Check audio and speech for the same ranges: get_audio_events, get_transcript. Note the transcript's
    source (published captions, automatic captions, sidecar file, or local transcription).

@@ -15,7 +15,7 @@ Agents asked to **install** it: follow [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md
    frame). Raise spatial resolution with `crop` or `original=true`.
 5. Measure instead of guessing: `compare_frames`, `detect_motion`, `track_object`,
    `get_audio_events`, `read_screen_text`.
-6. For talks, tutorials and screen recordings, use `get_super_transcript` (5 minutes per
+6. For talks, tutorials and screen recordings, use `get_descriptive_transcript` (5 minutes per
    call). Look at each attached frame and save one factual sentence per moment with
    `describe_moments`: what is on screen and what the speaker points at. Describe what is
    visible, not what the speaker claims.

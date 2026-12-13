@@ -16,11 +16,17 @@ below does not apply.
 
 ## 1. Check the computer
 
+macOS and Linux:
+
 ```bash
 uname -s                      # Darwin = macOS, Linux = Linux
 uv --version                  # needs uv; any recent version
 ffmpeg -version | head -1     # needed for YouTube downloads
 ```
+
+Windows (PowerShell): `uv --version`, `ffmpeg -version`, `tesseract --version`. Missing tools
+install with `winget install --id astral-sh.uv`, `Gyan.FFmpeg`, `UB-Mannheim.TesseractOCR`
+(ask first); open a new PowerShell window afterwards so they are on `PATH`.
 
 - No `uv`: macOS `brew install uv`; Linux/macOS without Homebrew:
   `curl -LsSf https://astral.sh/uv/install.sh | sh` (ask first).
@@ -29,8 +35,8 @@ ffmpeg -version | head -1     # needed for YouTube downloads
 - Linux only, for on-screen text: `sudo apt install tesseract-ocr` (macOS uses its built-in
   text recognition).
 
-Supported: macOS (tested on Apple Silicon). Linux should work but is not tested by the
-project yet; say so to the user. Windows is not tested.
+Supported: macOS (tested on Apple Silicon). Linux and Windows have documented install steps
+but are not tested by the project yet; say so to the user.
 
 ## 2. Get the code and install
 
@@ -41,6 +47,9 @@ git clone https://github.com/tristandenyer/video-perception-mcp
 cd video-perception-mcp
 ./scripts/install.sh
 ```
+
+Windows: `scripts/install.sh` is bash; run `uv sync --all-extras` and then
+`uv run video-perception-mcp doctor` instead.
 
 `install.sh` runs `uv sync` with the optional extras (local transcription, OCR on macOS,
 Gemini client library) and then `video-perception-mcp doctor`. Python 3.12 is downloaded by
@@ -80,7 +89,7 @@ uv run --directory REPO --quiet video-perception-mcp serve
   recommend a local client instead.
 
 Optional: limit which folders local videos may be read from with
-`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated; default is the user's home folder). Ask the
+`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated, `;` on Windows; default is the user's home folder). Ask the
 user which folders hold their videos.
 
 ## 5. Check the connection
@@ -95,7 +104,7 @@ The client usually needs a restart (desktop apps) or a new session (CLIs) to loa
 Then, in the client, ask:
 
 > Use video-perception to inspect REPO/tests/media/screen_tutorial.mp4 and give me its
-> super-transcript.
+> descriptive transcript.
 
 Expected: a timeline with `SAY`, `VIEW` and `POINT` lines, and frame images for the moments.
 If the client shows the text but the model says it cannot see images, that client does not

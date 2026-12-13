@@ -187,13 +187,13 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--start")
     sp.add_argument("--end")
     sp.add_argument("--format", choices=["text", "json"], default="text")
-    sp = sub.add_parser("super", help="Super-transcript: speech plus what was shown and pointed at.")
+    sp = sub.add_parser("descriptive-transcript", help="Descriptive transcript: speech plus what was shown and pointed at.")
     sp.add_argument("video_id")
     sp.add_argument("--start")
     sp.add_argument("--end")
     sp.add_argument("--images", type=int, default=8)
     sp.add_argument("--format", choices=["text", "json"], default="text")
-    sp = sub.add_parser("describe", help="Save a description for a super-transcript moment.")
+    sp = sub.add_parser("describe", help="Save a description for a descriptive transcript moment.")
     sp.add_argument("video_id")
     sp.add_argument("moment_id")
     sp.add_argument("description")
@@ -275,9 +275,9 @@ def main(argv: list[str] | None = None) -> int:
         elif c == "transcript":
             _emit(svc.get_transcript(args.video_id, args.start, args.end, query=args.query, format=args.format),
                   args, "transcript")
-        elif c == "super":
-            _emit(svc.super_transcript(args.video_id, args.start, args.end, args.images, format=args.format), args,
-                  f"{args.video_id}_super")
+        elif c == "descriptive-transcript":
+            _emit(svc.descriptive_transcript(args.video_id, args.start, args.end, args.images, format=args.format), args,
+                  f"{args.video_id}_descriptive")
         elif c == "describe":
             _emit(svc.describe_moments(args.video_id, [{"moment_id": args.moment_id,
                                                         "description": args.description}], author="cli"),

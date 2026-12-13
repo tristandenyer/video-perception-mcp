@@ -92,9 +92,9 @@ Response size is bounded: at most `MAX_FRAMES_PER_CALL` frames (48) and
 `MAX_RESPONSE_IMAGE_BYTES` (12 MB) of image data per call; contact sheets put many moments
 in one image to save context.
 
-## Super-transcript
+## Descriptive transcript
 
-`get_super_transcript` (engine `super_transcript`, module `analysis/screen.py`), per call up
+`get_descriptive_transcript` (engine `descriptive_transcript`, module `analysis/screen.py`), per call up
 to 10 minutes:
 
 1. Screen analysis per 60-second chunk, cached as `screen` artifacts: frames every 0.5 s at

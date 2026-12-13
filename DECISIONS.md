@@ -125,7 +125,7 @@ cookies or credentials, so private, members-only, age-restricted and DRM-protect
 fail with a clear message instead of being worked around.
 
 
-## D18. Super-transcript: the server finds where and when, the agent says what
+## D18. Descriptive transcript: the server finds where and when, the agent says what
 
 Goal: an agent should understand a talk or screen recording the way a viewer does,
 including "see this right here". Options considered:

@@ -1,4 +1,4 @@
-"""Super-transcript: speech + screen changes + pointing, checked against a synthetic screen recording."""
+"""Descriptive transcript: speech + screen changes + pointing, checked against a synthetic screen recording."""
 
 from __future__ import annotations
 
@@ -41,9 +41,9 @@ def test_screen_changes_find_mark_cut_and_mask_webcam(svc, vid, truth):
     assert len(views) == 1
 
 
-def test_super_transcript_links_words_to_mark_and_pointer(svc, vid, truth):
+def test_descriptive_transcript_links_words_to_mark_and_pointer(svc, vid, truth):
     v, t = vid("screen_tutorial"), truth["screen_tutorial"]
-    out = svc.super_transcript(v, max_images=8)
+    out = svc.descriptive_transcript(v, max_images=8)
     text = out.payload["_text"]
     point = [ln for ln in text.splitlines() if ln.startswith("[") and " POINT " in ln]
     assert point, text
@@ -55,7 +55,7 @@ def test_super_transcript_links_words_to_mark_and_pointer(svc, vid, truth):
     assert "Moments to understand: 3 (0 described, 3 need a look; 3 images attached)" in text  # start of range + the cut
     assert '"VIEW TWO"' in text or "VIEW TWO" in text  # large on-screen text via OCR
     assert any("magenta box" in i.caption for i in out.images)
-    js = svc.super_transcript(v, format="json").payload
+    js = svc.descriptive_transcript(v, format="json").payload
     p = next(m for m in js["moments"] if m["kind"] == "point")
     fx, fy = t["pointer_path"]["from"]
     tx, ty = t["pointer_path"]["to"]
@@ -65,13 +65,13 @@ def test_super_transcript_links_words_to_mark_and_pointer(svc, vid, truth):
 
 def test_describe_moments_fills_the_gap_and_drops_images(svc, vid):
     v = vid("screen_tutorial")
-    first = svc.super_transcript(v, format="json").payload
+    first = svc.descriptive_transcript(v, format="json").payload
     ids = first["pending_moment_ids"]
     assert ids
     descs = [{"moment_id": i, "description": f"test description for {i}"} for i in ids]
     res = svc.describe_moments(v, descs + [{"moment_id": "bad", "description": "x"}]).payload
     assert set(res["saved"]) == set(ids) and res["errors"]
-    again = svc.super_transcript(v)
+    again = svc.descriptive_transcript(v)
     assert not again.images
     assert "All moments in this range are described." in again.payload["_text"]
     assert again.payload["_text"].count("SEEN (agent): test description") == len(ids)
@@ -107,6 +107,6 @@ def test_mcp_tools_registered_and_text_rendering(settings):
     async def go():
         async with Client(mcp) as c:
             tools = {t.name for t in (await c.list_tools()).tools}
-            assert {"get_super_transcript", "describe_moments"} <= tools
+            assert {"get_descriptive_transcript", "describe_moments"} <= tools
 
     asyncio.run(go())
