@@ -1,17 +1,6 @@
-# Plans
+# Roadmap
 
-## Phase status (2026-12-12)
-
-| Phase | Scope | Status |
-|---|---|---|
-| 1. Functional MVP | ingestion (local, direct URL, YouTube), metadata, real frame retrieval, contact sheets, transcripts with provenance, caching, MCP stdio + HTTP, CLI | **done**, tested |
-| 2. Intelligent inspection | scene detection (frame-accurate cuts), motion + camera motion, adaptive sampling (4 passes), OCR, `inspect_segment` | **done**, tested against ground truth |
-| 3. Advanced perception | object tracking, audio events, text + perceptual-hash search, inspection profiles, local transcription | **done** except semantic visual embeddings and a bundled object detector (see roadmap) |
-| 4. External providers | provider interface, Gemini (YouTube by URL, uploads with consent), privacy controls, usage/cost tracking, budget cap | **done**; tested with a fake client only, no live Gemini call made |
-| Descriptive transcript (added) | compact transcript, screen-change analysis, speech cues linked to pointer and drawn marks, saved moment descriptions | **done**, tested on a synthetic screen recording and checked by eye on a real 38-minute video |
-| 5. Hardening | benchmarks, security tests, install script, client compatibility, documentation | **mostly done**; real-client sessions not yet run (see docs/CLIENTS.md) |
-
-## Prioritized roadmap
+## Planned work
 
 Ordered by value to the core goal (agents reaching evidence-based conclusions about video).
 

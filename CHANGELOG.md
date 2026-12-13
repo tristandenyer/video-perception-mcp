@@ -9,6 +9,8 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+- `PLANS.md` renamed to `ROADMAP.md`; the internal project status section was removed.
+
 ## [1.1.1] - 2026-12-12
 
 Fixes from a final review before the repository went public.

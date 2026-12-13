@@ -414,7 +414,7 @@ uv run video-perception-mcp --help
 - No physical units (metres, km/h): there is no camera calibration.
 - Clients that do not pass images to their model can only use the text results.
 
-Full list and roadmap: [PLANS.md](PLANS.md).
+Full list and planned work: [ROADMAP.md](ROADMAP.md).
 
 ## Versions and updates
 
@@ -458,7 +458,7 @@ detection problems, a timestamp and a public video link if you can share one.
 | [DECISIONS.md](DECISIONS.md) | Why each technology and approach was chosen |
 | [SECURITY.md](SECURITY.md) | Threat model and controls |
 | [TESTING.md](TESTING.md) | Test suite and synthetic ground truth |
-| [PLANS.md](PLANS.md) | Status, roadmap, known limitations |
+| [ROADMAP.md](ROADMAP.md) | Planned work and known limitations |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [examples/](examples/) | Client configs, prompts, worked examples |
 
