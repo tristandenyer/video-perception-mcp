@@ -91,7 +91,7 @@ uv run --directory REPO --quiet video-perception-mcp serve
   recommend a local client instead.
 
 Optional: limit which folders local videos may be read from with
-`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated, `;` on Windows; default is Movies, Videos, Downloads and Desktop in the home folder). Ask the
+`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated, `;` on Windows; default is Movies, Videos, Downloads, Desktop and Documents/Zoom in the home folder). Ask the
 user which folders hold their videos.
 
 ## 5. Check the connection

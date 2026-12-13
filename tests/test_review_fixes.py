@@ -138,5 +138,16 @@ def test_default_folders_are_video_folders_not_the_whole_home(tmp_path):
     roots = s.effective_roots()
     assert Path.home().resolve() not in roots
     assert (tmp_path / "data").resolve() in roots
-    assert all(r.name in {"Movies", "Videos", "Downloads", "Desktop"} for r in roots
+    assert all(r.name in {"Movies", "Videos", "Downloads", "Desktop", "Zoom"} for r in roots
                if r != (tmp_path / "data").resolve())
+
+
+def test_zoom_recordings_folder_is_a_default_when_it_exists(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / "Documents" / "Zoom").mkdir(parents=True)
+    (home / "Movies").mkdir()
+    monkeypatch.setattr(Path, "home", lambda: home)
+    roots = load_settings(data_dir=tmp_path / "data").effective_roots()
+    assert (home / "Documents" / "Zoom").resolve() in roots
+    assert (home / "Documents").resolve() not in roots  # only the Zoom folder, not all documents
+    assert (home / "Movies").resolve() in roots and (home / "Videos").resolve() not in roots

@@ -9,6 +9,17 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-12
+
+Changed
+- `Documents/Zoom` in the home folder, where Zoom saves local meeting recordings on macOS and
+  Windows, is now readable by default. Only that folder is added, not all of Documents, and
+  only if it exists. Setting `VIDEO_PERCEPTION_ALLOWED_ROOTS` still replaces the defaults.
+
+Documentation
+- Troubleshooting: macOS may ask the app that starts the server for permission to read the
+  Documents folder.
+
 ## [1.2.0] - 2026-12-12
 
 Added
@@ -136,6 +147,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.2.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.1
 [1.2.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.0
 [1.1.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.0

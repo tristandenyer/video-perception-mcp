@@ -87,7 +87,7 @@ class Settings(BaseModel):
         """Folders local videos may be read from.
 
         Default: the usual video folders in the home directory (Movies, Videos, Downloads,
-        Desktop), not the whole home directory. The data folder is always allowed so the
+        Desktop, and Documents/Zoom for Zoom recordings), not the whole home directory. The data folder is always allowed so the
         generated test videos work.
         """
         roots = list(self.allowed_roots) or [p.resolve() for p in default_video_roots() if p.is_dir()]
@@ -97,7 +97,8 @@ class Settings(BaseModel):
 
 def default_video_roots() -> list[Path]:
     home = Path.home()
-    return [home / name for name in ("Movies", "Videos", "Downloads", "Desktop")]
+    # Documents/Zoom is where Zoom saves local meeting recordings on macOS and Windows.
+    return [home / name for name in ("Movies", "Videos", "Downloads", "Desktop")] + [home / "Documents" / "Zoom"]
 
 
 def default_data_dir() -> Path:

@@ -166,8 +166,8 @@ shown, on your own computer.
 - **Confidential recordings.** Transcription and analysis run locally. Nothing is uploaded
   unless you turn on cloud analysis.
 
-Works with recordings saved as files (Zoom local recordings, Loom downloads, screen
-recordings) and YouTube links. It does not join live meetings or tell speakers apart.
+Works with recordings saved as files (Zoom local recordings, which are readable by default
+from `Documents/Zoom`; Loom downloads; screen recordings) and YouTube links. It does not join live meetings or tell speakers apart.
 
 ### Example: a bug video becomes a fix in 34 seconds
 
@@ -416,7 +416,7 @@ client config's `env` block. Full list: [.env.example](.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | Movies, Videos, Downloads, Desktop | Folders local videos may be read from (separated by `:`, or `;` on Windows). Set it to use videos stored elsewhere. |
+| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | Movies, Videos, Downloads, Desktop, Documents/Zoom | Folders local videos may be read from (separated by `:`, or `;` on Windows). Set it to use videos stored elsewhere. |
 | `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
 | `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
 | `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
@@ -429,7 +429,7 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 ## Privacy and security
 
 - Videos are processed on your computer. Local files are read where they are, never copied.
-- Only folders you allow can be read. Default: the Movies, Videos, Downloads and Desktop
+- Only folders you allow can be read. Default: the Movies, Videos, Downloads, Desktop and Documents/Zoom
   folders in your home folder. Set `VIDEO_PERCEPTION_ALLOWED_ROOTS` to add others.
 - Remote URLs must point to public internet addresses; private network addresses are refused.
 - YouTube: public videos only. No logins or cookies are used, so private, members-only,
@@ -491,7 +491,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 120 tests, about 12 s
+uv run pytest -q              # 121 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
