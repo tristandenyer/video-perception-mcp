@@ -9,6 +9,9 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+- README: how to analyze TikTok, Instagram and similar videos (save the file with the app's own
+  download button).
+
 ## [1.3.0] - 2026-12-12
 
 Added

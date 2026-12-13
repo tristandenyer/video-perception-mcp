@@ -167,7 +167,12 @@ shown, on your own computer.
   unless you turn on cloud analysis.
 
 Works with recordings saved as files (Zoom local recordings, which are readable by default
-from `Documents/Zoom`; Loom downloads; screen recordings) and YouTube links. It does not join live meetings or tell speakers apart.
+from `Documents/Zoom`; Loom downloads; screen recordings) and YouTube links. It does not join
+live meetings or tell speakers apart.
+
+TikTok, Instagram and similar apps: save the video with the app's own download button, then
+analyze the file. The server does not download from these apps itself, because their terms
+forbid automated downloading.
 
 ### Example: a bug video becomes a fix in 34 seconds
 
