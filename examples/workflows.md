@@ -5,9 +5,9 @@ real results from this build unless marked otherwise.
 
 ## 1. Reference case: rock thrown from a cliff onto ice (no speech)
 
-Video: `tests/media/cliff_throw.mp4` (synthetic, with ground truth).
+Video: `test-media/cliff_throw.mp4` (synthetic, with ground truth).
 
-1. `inspect_video(source="tests/media/cliff_throw.mp4")` → `video_id = v_660be53e3cba2d74646a`,
+1. `inspect_video(source="test-media/cliff_throw.mp4")` → `video_id = v_660be53e3cba2d74646a`,
    7.0 s, 640x360, 30 fps, audio present, no captions.
 2. `get_video_overview(video_id)` → one contact sheet; one scene; candidate events:
    ```
@@ -64,7 +64,7 @@ particle spray (~1.5 s) + camera shake (~600 ms, decaying) + low thump on the im
 
 ## 4. Narration versus evidence
 
-`tests/media/narration_contradiction.mp4`: `get_transcript` (sidecar captions, or
+`test-media/narration_contradiction.mp4`: `get_transcript` (sidecar captions, or
 `transcribe_audio` → local whisper) says "Watch the red ball as it rolls to the left side of
 the screen." `get_frames(video_id, 0.5, 4.0, fps=1)` shows a blue ball moving from left to
 right. The correct answer reports the contradiction and favours the frames.

@@ -62,12 +62,14 @@ Record the absolute path: `pwd`. Call it `REPO` below.
 ## 3. Prove it works without a client
 
 ```bash
-uv run video-perception-mcp make-test-media tests/media
-uv run video-perception-mcp inspect tests/media/scenes_text_flash.mp4
+uv run video-perception-mcp make-test-media
+# then run the "try_next" command it prints, with "uv run" in front, for example:
+uv run video-perception-mcp inspect "<folder it printed>/scenes_text_flash.mp4"
 ```
 
-Check: the second command prints JSON with a `video_id` and scenes. Test videos are
-generated on your computer; nothing is downloaded.
+Check: the inspect command prints JSON with a `video_id` and scenes. Test videos are
+generated on your computer in the data folder (always readable); nothing is downloaded.
+Record the folder it printed; call it `TESTMEDIA` below.
 
 ## 4. Connect the client
 
@@ -89,7 +91,7 @@ uv run --directory REPO --quiet video-perception-mcp serve
   recommend a local client instead.
 
 Optional: limit which folders local videos may be read from with
-`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated, `;` on Windows; default is the user's home folder). Ask the
+`VIDEO_PERCEPTION_ALLOWED_ROOTS` (`:`-separated, `;` on Windows; default is Movies, Videos, Downloads and Desktop in the home folder). Ask the
 user which folders hold their videos.
 
 ## 5. Check the connection
@@ -103,7 +105,7 @@ The client usually needs a restart (desktop apps) or a new session (CLIs) to loa
 
 Then, in the client, ask:
 
-> Use video-perception to inspect REPO/tests/media/screen_tutorial.mp4 and give me its
+> Use video-perception to inspect TESTMEDIA/screen_tutorial.mp4 and give me its
 > descriptive transcript.
 
 Expected: a timeline with `SAY`, `VIEW` and `POINT` lines, and frame images for the moments.

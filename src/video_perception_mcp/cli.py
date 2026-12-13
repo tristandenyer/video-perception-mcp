@@ -50,6 +50,9 @@ def doctor() -> int:
     def add(name, ok, detail, required=True):
         checks.append((name, ok, detail, required))
 
+    from . import __version__
+
+    add("video-perception-mcp", True, __version__, False)
     add("python >= 3.12", sys.version_info >= (3, 12), sys.version.split()[0])
     add("platform", True, f"{platform.system()} {platform.machine()}", False)
     for mod, req in (("mcp", True), ("av", True), ("cv2", True), ("numpy", True), ("PIL", True), ("yt_dlp", True),
@@ -139,9 +142,9 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--port", type=int)
     sub.add_parser("doctor", help="Check dependencies.")
     sp = sub.add_parser("make-test-media", help="Generate synthetic test videos with ground truth.")
-    sp.add_argument("dir", nargs="?", default="tests/media")
+    sp.add_argument("dir", nargs="?", help="Default: <data folder>/test-media (always readable).")
     sp = sub.add_parser("bench", help="Benchmark on a directory of videos.")
-    sp.add_argument("dir", nargs="?", default="tests/media")
+    sp.add_argument("dir", nargs="?", help="Default: <data folder>/test-media.")
 
     sp = sub.add_parser("inspect")
     sp.add_argument("source")
@@ -240,11 +243,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "make-test-media":
         from .synth import make_all
 
-        truths = make_all(Path(args.dir))
-        print(json.dumps({k: ("written" if v else "skipped") for k, v in truths.items()}, indent=2))
+        folder = Path(args.dir) if args.dir else load_settings().data_dir / "test-media"
+        truths = make_all(folder)
+        example = folder.resolve() / "scenes_text_flash.mp4"
+        print(json.dumps({"folder": str(folder.resolve()),
+                          "videos": {k: ("written" if v else "skipped") for k, v in truths.items()},
+                          "try_next": f'video-perception-mcp inspect "{example}"'}, indent=2))
         return 0
     if args.cmd == "bench":
-        return bench(Path(args.dir))
+        return bench(Path(args.dir) if args.dir else load_settings().data_dir / "test-media")
 
     from .engine import ToolError
 

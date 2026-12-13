@@ -52,5 +52,5 @@ Rules:
   to stderr.
 - Add a ground-truth test for any perception change. Extend `synth.py` when a new scenario
   is needed.
-- Update ENGINEERING_LOG.md (what changed, test results) and DECISIONS.md (if a choice was made).
+- Update CHANGELOG.md (what changed, under "Unreleased") and DECISIONS.md (if a choice was made).
 - Commits: no AI attribution lines.

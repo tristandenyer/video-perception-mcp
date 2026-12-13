@@ -7,6 +7,13 @@
 
 <p align="center"><strong>Let your AI agent watch videos, not only read transcripts.</strong></p>
 
+<p align="center">
+  <a href="https://github.com/tristandenyer/video-perception-mcp/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/tristandenyer/video-perception-mcp"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-0e7c6b">
+</p>
+
 `video-perception-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP) server that gives AI agents such as Claude Code, Codex, Claude Desktop and Cursor the
 ability to look at video: real frames at any timestamp, frame-by-frame stepping, scene cuts,
@@ -16,14 +23,11 @@ here" in the narration to what was on screen at that moment.
 Works with public YouTube videos, direct video links and local files (`.mp4 .mov .webm
 .mkv .avi`). Runs on your computer. No paid API needed.
 
-```
-You:    https://www.youtube.com/watch?v=pyx5-AgyMLw  What is the speaker pointing at around 4:00?
-
-Agent:  [calls get_descriptive_transcript 3:00-6:00, looks at the attached frames]
-        At 3:59 the speaker says "that's what empty space looks like right here". On the
-        SCHW chart, the pointer is on the green candles rising through the orange-circled
-        area, where price leaves its sideways range...
-```
+<p align="center">
+  <img src="docs/assets/overview.png" width="900"
+       alt="A YouTube trading lesson at 3:59 with a magenta box where the narrator says 'right here'; the descriptive transcript linking that phrase to the pointer and a saved description; a contact sheet of six moments; and the agent's answer naming what the speaker pointed at.">
+</p>
+<p align="center"><sub>Real output from this tool on a public YouTube lesson. The presenter's webcam is pixelated.</sub></p>
 
 ## Contents
 
@@ -40,6 +44,7 @@ Agent:  [calls get_descriptive_transcript 3:00-6:00, looks at the attached frame
 - [Privacy and security](#privacy-and-security)
 - [Command line](#command-line)
 - [Limitations](#limitations)
+- [Versions and updates](#versions-and-updates)
 - [Development](#development)
 - [Documentation](#documentation)
 
@@ -169,11 +174,12 @@ or doubled backslashes (`C:\\Users\\you\\video-perception-mcp`).
 ### Check it works
 
 ```bash
-uv run video-perception-mcp make-test-media tests/media     # small test videos, made on your computer
-uv run video-perception-mcp inspect tests/media/scenes_text_flash.mp4
+uv run video-perception-mcp make-test-media
 ```
 
-The second command prints a `video_id` and the scenes it found.
+This makes small test videos on your computer and prints their folder plus the next command
+to run (`video-perception-mcp inspect ".../test-media/scenes_text_flash.mp4"`). Run that
+command with `uv run` in front; it prints a `video_id` and the scenes it found.
 
 ## Connect your AI client
 
@@ -294,19 +300,47 @@ Images count as roughly (width x height) / 750 tokens in Claude. Other models di
 
 ## How it works
 
+```mermaid
+flowchart LR
+    user(["You"])
+    agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
+    src["YouTube<br/>video URL<br/>local file"]
+    gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
+
+    user <-->|"question ⇄ answer<br/>with timestamps"| agent
+    agent <-->|"MCP tool calls ⇄<br/>real frames,<br/>measurements, text"| server
+
+    subgraph pc["Your computer"]
+        server["video-perception-mcp"]
+        ingest["Ingest<br/>download or open,<br/>metadata, captions"]
+        index["Index<br/>scene cuts, screen<br/>changes, audio levels"]
+        cache[("Cache<br/>SQLite + files")]
+        subgraph tools["Tools the agent calls"]
+            direction TB
+            see["See<br/>exact frames, sequences,<br/>contact sheets"]
+            measure["Measure<br/>motion, camera, sound,<br/>on-screen text, tracking"]
+            readt["Read<br/>transcript, descriptive<br/>transcript, search"]
+        end
+        server -->|"first use"| ingest --> index --> cache
+        server --> tools
+        cache --> tools
+    end
+
+    src --> ingest
+    server -.-> gemini
 ```
- AI client (Claude Code, Codex, ...)
-        │  MCP (stdio, or HTTP on 127.0.0.1)
- video-perception-mcp
-  ├─ sources: local file · direct URL · YouTube (yt-dlp, public videos only)
-  ├─ decoding: PyAV (FFmpeg); exact frames by timestamp
-  ├─ visual index: one pass over every frame → scene cuts, brief changes, sampling plan
-  ├─ analysis: motion and camera motion (OpenCV) · tracking · frame comparison
-  ├─ screen: changes, drawn marks, pointer path, speech cues → descriptive transcript
-  ├─ audio: loudness, silences, transients · speech-to-text (faster-whisper, local)
-  ├─ text: OCR (Apple Vision on macOS, Tesseract elsewhere)
-  └─ storage: SQLite + files in ~/.local/share/video-perception-mcp
-```
+
+1. You give your AI agent a video and a question.
+2. The agent calls this server's tools over MCP. The first time a video is used, the server
+   downloads or opens it and builds an index (scene cuts, screen changes, audio levels),
+   cached on your computer.
+3. The tools return real frames, measurements and text. The agent looks at the frames
+   itself, and can save what it saw (`describe_moments`) so later answers need no images.
+4. The agent answers with timestamps and says which parts of the video it checked.
+
+Main components: PyAV (FFmpeg) for exact frame decoding, OpenCV for motion, tracking and
+screen changes, yt-dlp for public YouTube videos, faster-whisper for local speech-to-text,
+Apple Vision or Tesseract for on-screen text, SQLite for the cache.
 
 Only two parts use machine learning models, both on your computer: speech-to-text (when a
 video has no captions) and on-screen text recognition. Everything else is standard
@@ -327,7 +361,7 @@ client config's `env` block. Full list: [.env.example](.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | your home folder | Folders local videos may be read from (separated by `:`, or `;` on Windows). |
+| `VIDEO_PERCEPTION_ALLOWED_ROOTS` | Movies, Videos, Downloads, Desktop | Folders local videos may be read from (separated by `:`, or `;` on Windows). Set it to use videos stored elsewhere. |
 | `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
 | `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
 | `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
@@ -340,7 +374,8 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 ## Privacy and security
 
 - Videos are processed on your computer. Local files are read where they are, never copied.
-- Only folders you allow can be read (default: your home folder).
+- Only folders you allow can be read. Default: the Movies, Videos, Downloads and Desktop
+  folders in your home folder. Set `VIDEO_PERCEPTION_ALLOWED_ROOTS` to add others.
 - Remote URLs must point to public internet addresses; private network addresses are refused.
 - YouTube: public videos only. No logins or cookies are used, so private, members-only,
   age-restricted and DRM-protected videos are not accessed.
@@ -381,12 +416,27 @@ uv run video-perception-mcp --help
 
 Full list and roadmap: [PLANS.md](PLANS.md).
 
+## Versions and updates
+
+Versions follow [semantic versioning](https://semver.org/) and are published as
+[GitHub releases](https://github.com/tristandenyer/video-perception-mcp/releases). What
+changed in each one: [CHANGELOG.md](CHANGELOG.md). To be told about new versions, use
+**Watch → Custom → Releases** on the repository page.
+
+| To... | Run |
+|---|---|
+| See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
+| Update to the latest version | `git pull` then `uv sync --all-extras` in your clone, then restart your AI client |
+| Install one specific version | `git clone --branch v1.0.2 https://github.com/tristandenyer/video-perception-mcp` |
+| Run one specific version with `uvx` | add `@v1.0.2` to the end of the GitHub URL in the `uvx` command (see [docs/CLIENTS.md](docs/CLIENTS.md)) |
+
+Please include your version in bug reports.
+
 ## Development
 
 ```bash
 uv sync --all-extras
-uv run video-perception-mcp make-test-media tests/media
-uv run pytest -q              # 97 tests, about 9 s
+uv run pytest -q              # 106 tests, about 9 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
@@ -409,7 +459,7 @@ detection problems, a timestamp and a public video link if you can share one.
 | [SECURITY.md](SECURITY.md) | Threat model and controls |
 | [TESTING.md](TESTING.md) | Test suite and synthetic ground truth |
 | [PLANS.md](PLANS.md) | Status, roadmap, known limitations |
-| [ENGINEERING_LOG.md](ENGINEERING_LOG.md) | What was built, problems found, measurements |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [examples/](examples/) | Client configs, prompts, worked examples |
 
 ## License

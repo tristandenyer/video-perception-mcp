@@ -84,7 +84,20 @@ class Settings(BaseModel):
         return self.data_dir / "videos"
 
     def effective_roots(self) -> list[Path]:
-        return self.allowed_roots or [Path.home().resolve()]
+        """Folders local videos may be read from.
+
+        Default: the usual video folders in the home directory (Movies, Videos, Downloads,
+        Desktop), not the whole home directory. The data folder is always allowed so the
+        generated test videos work.
+        """
+        roots = list(self.allowed_roots) or [p.resolve() for p in default_video_roots() if p.is_dir()]
+        data = self.data_dir.resolve()
+        return roots if data in roots else [*roots, data]
+
+
+def default_video_roots() -> list[Path]:
+    home = Path.home()
+    return [home / name for name in ("Movies", "Videos", "Downloads", "Desktop")]
 
 
 def default_data_dir() -> Path:

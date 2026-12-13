@@ -17,7 +17,7 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 
 | Risk | Control | Where | Tested |
 |---|---|---|---|
-| File access | Local paths are resolved (symlinks followed) and must be inside `VIDEO_PERCEPTION_ALLOWED_ROOTS` (default: home directory); only video extensions are accepted; NUL bytes rejected. | `security.resolve_local_path` | yes: outside root, symlink escape, `..` traversal, wrong extension, cached video after its folder is removed |
+| File access | Local paths are resolved (symlinks followed) and must be inside `VIDEO_PERCEPTION_ALLOWED_ROOTS` (default: the Movies, Videos, Downloads and Desktop folders in your home folder, plus the data folder); only video extensions are accepted; NUL bytes rejected. | `security.resolve_local_path` | yes: outside root, symlink escape, `..` traversal, wrong extension, cached video after its folder is removed |
 | Path injection via ids | `video_id` must match `^[A-Za-z0-9_-]{3,80}$` before it touches the filesystem or database. | `security.validate_video_id` | yes |
 | SSRF | Only http/https; no embedded credentials; every resolved address must be public (private, loopback, link-local, CGNAT, multicast, reserved and IPv4-mapped forms are blocked); redirects are followed manually and each hop is re-validated. | `security.validate_url`, `sources/http_file.py` | yes: 9 blocked URL forms, private host end-to-end |
 | Download size | `Content-Length` checked up front and the byte count enforced while streaming; yt-dlp gets `max_filesize`; network timeouts on every request. | `sources/` | limit logic tested; live download tested with YouTube |
@@ -25,10 +25,10 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 | Malicious media | All decoding goes through libav in-process via PyAV; errors become clear tool errors. Corrupt files are rejected at probe time. | `media.py` | yes: corrupted file |
 | Subprocesses | No shell. The only subprocesses are `tesseract` (fixed argv, image on stdin, timeout) and ffmpeg inside yt-dlp. | `security.run_command`, `analysis/ocr.py` | n/a |
 | SQL / search injection | Parameterised SQL everywhere; FTS5 queries are built from quoted terms only. | `store.py` | yes: FTS syntax injection attempts |
-| Cloud consent | Gemini is disabled unless `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key are set. Local/downloaded files are uploaded only with `authorize_upload=true` on that call; uploads are deleted after the request; every result states what data was sent; usage is recorded; an optional spending cap refuses calls once reached. | `providers/gemini.py`, `engine.analyze` | yes: disabled by default, upload refused without authorization, failure recorded, success path with a fake client |
+| Cloud consent | Gemini is disabled unless `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key are set. Local/downloaded files are uploaded only with `authorize_upload=true` on that call; uploads are deleted after the request; every result states what data was sent; usage is recorded; an optional spending cap refuses calls once reached, and refuses all calls if the prices needed to estimate spending are not set. | `providers/gemini.py`, `engine.analyze` | yes: disabled by default, upload refused without authorization, failure recorded, success path with a fake client |
 | Secrets | API keys are read from the environment only, never stored or logged. Tool results never echo them. | `providers/gemini.py` | by inspection |
-| Prompt injection | Captions, OCR, titles and descriptions are marked `untrusted` and every response that contains them carries a note telling the agent not to follow instructions inside them. The investigation prompt repeats this. The server itself never acts on text from a video. | `engine.py`, `server.py` | partly: flags present in tests |
-| Network exposure | stdio by default. HTTP binds to 127.0.0.1 with the SDK's DNS-rebinding protection (Host/Origin checks). Binding any other address is refused unless `VIDEO_PERCEPTION_HTTP_TOKEN` is set, which enables a constant-time bearer-token check. Request bodies are limited to 1 MB. | `server.run` | bearer middleware tested |
+| Prompt injection | Captions, OCR, titles and descriptions are marked `untrusted`, and every result that can contain them (inspect, overview, transcript, descriptive transcript, segment, OCR, search, observations, Gemini answers) carries a note telling the agent not to follow instructions inside them. The investigation prompt repeats this. The server itself never acts on text from a video. | `engine.py`, `server.py` | yes: notes checked in tests |
+| Network exposure | stdio by default. HTTP binds to 127.0.0.1 with the SDK's DNS-rebinding protection (Host/Origin checks). Binding any other address is refused unless `VIDEO_PERCEPTION_HTTP_TOKEN` is set, which enables a constant-time bearer-token check (compared as raw bytes, so malformed headers are rejected with 401). Request bodies are limited to 1 MB. | `server.run` | bearer middleware tested |
 | Path disclosure | Local absolute paths are not returned to the agent (only file names); `list_cached_videos` shows the data directory. | `sources/local.py` | yes |
 
 ## Known gaps
@@ -46,6 +46,11 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 - **Local transcription model download**: the first `transcribe_audio` call downloads the
   whisper model from Hugging Face. No video data is sent.
 
-## Reporting
+## Reporting a vulnerability
 
-This is a private project. Report problems to the repository owner directly.
+Please report security problems privately through GitHub: on the repository page, open the
+**Security** tab and choose **Report a vulnerability**. Do not open a public issue for a
+security problem. Include the version (`video-perception-mcp --version`), your operating
+system, and steps to reproduce.
+
+Supported versions: the latest release. Fixes are released as patch versions.

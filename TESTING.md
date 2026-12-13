@@ -8,7 +8,7 @@ uv run pytest -q -m "not slow"   # skip the test that downloads a whisper model
 ```
 
 The synthetic media is generated into a temporary directory once per test session
-(`tests/conftest.py`). To look at it yourself: `uv run video-perception-mcp make-test-media tests/media`.
+(`tests/conftest.py`). To look at it yourself: `uv run video-perception-mcp make-test-media` (writes to `<data folder>/test-media`).
 
 ## Synthetic videos with ground truth (`src/video_perception_mcp/synth.py`)
 
@@ -52,12 +52,12 @@ so they check correctness, not only that functions return data.
 
 ## Results (2026-12-12, Apple M5, macOS 27.2.1, Python 3.12.14)
 
-`96 passed` in about 8 s (`uv run pytest -q`), including the slow transcription test.
+`106 passed` in about 9 s (`uv run pytest -q`), including the slow transcription test.
 
 ## Not covered by automated tests
 
-- Live YouTube downloads (network; tested manually on 2026-12-12 with a 19 s public video,
-  see ENGINEERING_LOG.md).
+- Live YouTube downloads (network; tested manually on 2026-12-12 with a 19-second and a
+  38-minute public video).
 - Live Gemini calls (cost; only a fake client is tested).
 - Real MCP clients (Claude Code, Codex, ChatGPT); see docs/CLIENTS.md for what was verified.
 - Long videos (hours); benchmarks cover 2–5 minute HD files.

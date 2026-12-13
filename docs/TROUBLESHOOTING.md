@@ -5,7 +5,7 @@ what is missing.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `... is outside the allowed directories` | The file is not under `VIDEO_PERCEPTION_ALLOWED_ROOTS` (default: home directory). | Add its folder: `VIDEO_PERCEPTION_ALLOWED_ROOTS="/path/a:/path/b"` in the client's server env. |
+| `... is outside the allowed directories` | The file is not under `VIDEO_PERCEPTION_ALLOWED_ROOTS` (default: Movies, Videos, Downloads and Desktop in your home folder). | Add its folder: `VIDEO_PERCEPTION_ALLOWED_ROOTS="/path/a:/path/b"` in the client's server env. |
 | `Unsupported file type` | Only .mp4 .mov .m4v .webm .mkv .avi are accepted. | Convert, e.g. `ffmpeg -i in.flv -c copy out.mkv`. |
 | `Cannot decode ...` | Corrupt or truncated file, or an unsupported codec. | Check with `ffprobe file`; re-download or re-encode. |
 | YouTube: `requires a login or is restricted` | Private, members-only or age-restricted video. | Not supported; only public videos. |

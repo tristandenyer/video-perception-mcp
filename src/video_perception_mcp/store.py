@@ -223,11 +223,14 @@ class Store:
             rows = c.execute("SELECT video_id FROM videos ORDER BY last_access ASC").fetchall()
         ids = [r["video_id"] for r in rows]
         total = sum(self.disk_usage(v) for v in ids)
+        with self.conn() as c:
+            busy = {r["video_id"] for r in c.execute(
+                "SELECT DISTINCT video_id FROM jobs WHERE status IN ('queued','running')").fetchall()}
         evicted = []
         for vid in ids:
             if total <= limit_bytes:
                 break
-            if vid == protect:
+            if vid == protect or vid in busy:  # never delete files a running job is reading
                 continue
             total -= self.delete_video(vid)["freed_bytes"]
             evicted.append(vid)
@@ -338,16 +341,20 @@ class Store:
         if not terms:
             return []
         fts = " ".join(f'"{t}"' for t in terms)
+        # The time range and kinds are applied in SQL, before LIMIT, so matches inside the
+        # requested range are never crowded out by better-scoring matches elsewhere.
+        sql = ("SELECT text, kind, start_ms, end_ms, ref, bm25(text_index) score FROM text_index "
+               "WHERE text_index MATCH ? AND video_id=? "
+               "AND CAST(end_ms AS INTEGER) >= ? AND CAST(start_ms AS INTEGER) <= ?")
+        args: list[Any] = [fts, video_id, start_ms, end_ms]
+        if kinds:  # prefix match ("observation" matches "observation:agent"), no wildcards involved
+            sql += " AND (" + " OR ".join("substr(kind, 1, length(?)) = ?" for _ in kinds) + ")"
+            for k in kinds:
+                args += [k, k]
         with self.conn() as c:
-            rows = c.execute(
-                "SELECT text, kind, start_ms, end_ms, ref, bm25(text_index) score FROM text_index "
-                "WHERE text_index MATCH ? AND video_id=? ORDER BY score LIMIT ?",
-                (fts, video_id, limit * 4),
-            ).fetchall()
+            rows = c.execute(sql + " ORDER BY score LIMIT ?", (*args, limit * 4)).fetchall()
         out = []
         for r in rows:
-            if not (int(r["end_ms"]) >= start_ms and int(r["start_ms"]) <= end_ms):
-                continue
             kind = r["kind"]
             if kinds and not any(kind.startswith(k) for k in kinds):
                 continue

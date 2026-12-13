@@ -3,6 +3,40 @@
 All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
+## [1.0.2] - 2026-12-12
+
+Fixes from an independent code review, plus documentation.
+
+Security
+- Text from videos is now labelled untrusted in every result that can contain it, including
+  `search_video`, the descriptive transcript text, `analyze_video` answers and saved
+  observations.
+- Local videos are readable by default only from the Movies, Videos, Downloads and Desktop
+  folders (previously the whole home folder). Set `VIDEO_PERCEPTION_ALLOWED_ROOTS` to add
+  others. Test videos now go to `<data folder>/test-media`, which is always readable.
+- HTTP mode: the access-token check compares raw bytes, so a malformed header gets a 401
+  instead of an error.
+- `SECURITY.md`: how to report a vulnerability privately.
+
+Fixed
+- `search_video` with a time range could miss matches inside that range.
+- The Gemini spending cap had no effect unless both price settings were set; it now refuses
+  calls until they are.
+- The same direct video URL was downloaded again on every `inspect_video` call.
+- A download rejected for being too long was left on disk.
+- Cache cleanup could delete a video that a background job was still reading.
+- Negative frame rates and infinite timestamps were accepted.
+- Reading on-screen text with a different `languages` setting could return the earlier result.
+- A rare race in the shared audio cache.
+
+Added
+- README: overview image built from real tool output (`scripts/make_readme_image.py`), a
+  Mermaid diagram of how it works, version badges, and a "Versions and updates" section.
+- `doctor` shows the installed version.
+
+Changed
+- `ENGINEERING_LOG.md` removed from the repository (internal notes).
+
 ## [1.0.1] - 2026-12-12
 
 - Renamed the "super-transcript" to **descriptive transcript**, the established accessibility
@@ -27,5 +61,6 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
 [1.0.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.0
