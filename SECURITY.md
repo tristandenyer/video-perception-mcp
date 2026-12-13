@@ -33,8 +33,11 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 
 ## Known gaps
 
-- **yt-dlp** makes its own requests to YouTube and Loom hosts; the SSRF check covers the
-  canonical watch or share URL only.
+- **yt-dlp** makes its own requests to YouTube, Loom and Google hosts; the SSRF check covers
+  the canonical watch or share URL only.
+- **Google Drive download permission**: only Drive's download link is used, which Drive
+  refuses when the owner has turned off downloading for viewers. yt-dlp's stock Drive
+  extractor would fall back to the playback stream; this project removes that fallback.
 - **Loom download permission**: Loom links are fetched only when Loom reports that the owner
   allows downloads (`download_enabled`). yt-dlp's stock Loom extractor ignores that setting,
   so this project wraps it and checks first; if Loom changes how it reports the setting,

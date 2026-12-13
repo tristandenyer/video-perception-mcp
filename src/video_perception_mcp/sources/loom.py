@@ -10,13 +10,12 @@ when it exists. Users are responsible for complying with Loom's terms.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from urllib.parse import urlparse
 
 from ..config import Settings
 from ..security import SourceError, validate_url
 from . import ResolvedSource
-from .youtube import _Logger, _remove_partial
+from .platform import caption_lang, ytdlp_fetch
 
 LOOM_HOSTS = {"loom.com", "www.loom.com"}
 LOOM_ID = re.compile(r"^/(?:share|embed)/([0-9a-f]{32})(?:/|$)")
@@ -86,60 +85,11 @@ class LoomAdapter:
             raise SourceError("Could not find a Loom video id. Use a loom.com/share/... link.")
         canonical = f"https://www.loom.com/share/{lid}"
         validate_url(canonical, settings.allow_private_network_urls)
-        import yt_dlp
-
         video_id = f"loom_{lid}"
-        dest_dir: Path = video_dir_for(video_id)
-
-        def match_filter(info, *, incomplete=False):  # noqa: ANN001
-            dur = info.get("duration")
-            if dur and dur > settings.max_video_duration_s:
-                return (f"Video is {dur:.0f}s long, above VIDEO_PERCEPTION_MAX_VIDEO_DURATION_S="
-                        f"{settings.max_video_duration_s:.0f}.")
-            return None
-
-        opts = {
-            "outtmpl": str(dest_dir / "source.%(ext)s"),
-            "merge_output_format": "mp4",
-            "noplaylist": True,
-            "quiet": True,
-            "noprogress": True,
-            "logger": _Logger(),
-            "writesubtitles": True,
-            "subtitleslangs": ["en"],
-            "max_filesize": settings.max_download_bytes,
-            "socket_timeout": settings.network_timeout_s,
-            "match_filter": match_filter,
-            "restrictfilenames": True,
-            "cachedir": False,
-        }
-        ie_cls = _checked_loom_ie()
-        try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                ydl.add_info_extractor(ie_cls())
-                info = ydl.extract_info(canonical, download=True, ie_key=ie_cls.ie_key())
-        except yt_dlp.utils.DownloadError as exc:
-            _remove_partial(dest_dir)
-            msg = str(exc).replace("ERROR: ", "").strip()
-            raise SourceError(f"Loom download failed: {msg[:400]}") from exc
-        if info is None:
-            _remove_partial(dest_dir)
-            raise SourceError("Loom download was rejected by a filter (too long or too large).")
-
-        files = [p for p in dest_dir.glob("source.*") if p.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}]
-        if not files:
-            _remove_partial(dest_dir)
-            raise SourceError("yt-dlp finished but produced no video file (it may exceed the size limit).")
-        total = sum(p.stat().st_size for p in dest_dir.glob("source.*"))
-        if total > settings.max_download_bytes:
-            _remove_partial(dest_dir)
-            raise SourceError(f"Downloaded files total {total} bytes, above the {settings.max_download_bytes}-byte "
-                              "limit (VIDEO_PERCEPTION_MAX_DOWNLOAD_BYTES). They were deleted.")
-        video_path = max(files, key=lambda p: p.stat().st_size)
-        captions = [(p, p.name[len("source."):].rsplit(".", 1)[0], "automatic_captions")
-                    for p in sorted(dest_dir.glob("source.*")) if p.suffix.lower() in {".vtt", ".srt"}]
+        info, video_path, caps = ytdlp_fetch(canonical, video_id, "Loom", settings, video_dir_for,
+                                             _checked_loom_ie())
         return ResolvedSource(
             video_id=video_id, kind=self.name, ref=canonical, path=video_path, owns_file=True,
-            title=info.get("title"), caption_files=captions,
+            title=info.get("title"), caption_files=[(p, caption_lang(p), "automatic_captions") for p in caps],
             extra={"loom_id": lid, "uploader": info.get("uploader")},
         )

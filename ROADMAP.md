@@ -26,7 +26,8 @@ Ordered by value to the core goal (agents reaching evidence-based conclusions ab
 8. **MLX-Whisper backend** for faster transcription on Apple GPUs; speaker diarization option.
 9. **Audio event classification** (optional local model) to name sound categories as
    `model_interpretation`, separate from the measured transients.
-10. **More sources**: Loom is done (1.4.0). Next: Vimeo and other platforms through yt-dlp where permitted; screen
+10. **More sources**: Loom (1.4.0) and Google Drive (1.5.0) are done. Vimeo links need a signed-in
+   account to download, so they are not planned. Next: Zoom share links once their terms are checked; screen
    recording ingestion; live stream segments (record a window, then analyse).
 11. **Learned tracker** (e.g. OpenCV Vit/Nano with downloaded models) as an alternative cue,
     with re-identification after long occlusions.

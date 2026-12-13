@@ -9,6 +9,25 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-13
+
+Added
+- Google Drive share links for single video files, including Google Meet recordings. A file
+  is downloaded only through Drive's own download link, which Drive refuses when the owner
+  has turned off downloading for viewers; the playback stream is never used. Folders and
+  files shared only with specific people are not supported.
+- `docs/RECORDING_SOURCES.md`: short instructions for YouTube, Loom, Google Drive and Meet,
+  Zoom, Microsoft Teams, Vimeo, Webex, Wistia, Vidyard, AI notetakers, TikTok and Instagram.
+  Linked from the README.
+
+Changed
+- Loom, and now Google Drive, share one download path (`sources/platform.py`) with the
+  project's duration, size and timeout limits.
+
+Not added
+- Vimeo links. Vimeo only lets signed-in viewers download, and this project never uses
+  logins. Vimeo files downloaded with Vimeo's own button work as local files.
+
 ## [1.4.0] - 2026-12-13
 
 Added
@@ -178,6 +197,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.5.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.5.0
 [1.4.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.4.0
 [1.3.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.3.0
 [1.2.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.1
