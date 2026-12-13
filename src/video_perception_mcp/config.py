@@ -58,6 +58,8 @@ class Settings(BaseModel):
     youtube_max_height: int = Field(720, description="Highest video resolution yt-dlp may fetch.")
     network_timeout_s: float = Field(30.0)
     cache_limit_bytes: int = Field(20 * 1024**3, description="Evict least-recently-used videos above this.")
+    cache_max_age_days: float | None = Field(
+        None, description="Delete cached videos not used for this many days. Off by default.")
     max_frames_per_call: int = Field(48)
     max_image_width: int = Field(1920, description="Largest width a frame may be returned at unless original=True.")
     default_frame_width: int = Field(768)
@@ -131,6 +133,7 @@ def load_settings(**overrides: object) -> Settings:
         gemini_input_usd_per_mtok=float(v) if (v := _env("GEMINI_INPUT_USD_PER_MTOK")) else None,
         gemini_output_usd_per_mtok=float(v) if (v := _env("GEMINI_OUTPUT_USD_PER_MTOK")) else None,
         cloud_budget_usd=float(v) if (v := _env("CLOUD_BUDGET_USD")) else None,
+        cache_max_age_days=float(v) if (v := _env("CACHE_MAX_AGE_DAYS")) else None,
         http_host=_env("HTTP_HOST", "127.0.0.1"),
         http_port=_env_int("HTTP_PORT", 8765),
     )

@@ -111,6 +111,29 @@ class VideoService:
         self._pcm_cache: OrderedDict[str, tuple[np.ndarray, float]] = OrderedDict()
         self._cloud_guard = threading.Lock()  # serialises budgeted cloud calls
         self._pcm_guard = threading.Lock()  # worker threads share the cache
+        self._cleanup_on_start()
+
+    def _cleanup_on_start(self) -> None:
+        """Remove leftovers from interrupted downloads, then apply the age and size limits."""
+        try:
+            removed = self.store.remove_orphans(self.settings.data_dir / "tmp")
+            if any(removed.values()):
+                log.info("removed leftovers: %s", removed)
+            self._apply_cache_limits()
+        except OSError as exc:  # cleanup must never stop the server from starting
+            log.warning("cache cleanup skipped: %s", exc)
+
+    def _apply_cache_limits(self, protect: str | None = None) -> list[str]:
+        gone: list[str] = []
+        if self.settings.cache_max_age_days is not None:
+            gone += self.store.expire_unused(self.settings.cache_max_age_days)  # a new video was just used
+        gone += self.store.evict_to_limit(self.settings.cache_limit_bytes, protect=protect)
+        if gone:
+            with self._pcm_guard:
+                for v in gone:
+                    self._pcm_cache.pop(v, None)
+            log.info("removed from cache: %s", gone)
+        return gone
 
     # ------------------------------------------------------------------ helpers
     def _lock(self, key: str) -> threading.Lock:
@@ -310,12 +333,7 @@ class VideoService:
                     self.store.replace_transcript(r.video_id, prov, segs)
             except (OSError, ValueError) as exc:
                 log.warning("caption parse failed for %s: %s", cap_path.name, exc)
-        evicted = self.store.evict_to_limit(self.settings.cache_limit_bytes, protect=r.video_id)
-        if evicted:
-            with self._pcm_guard:
-                for v in evicted:
-                    self._pcm_cache.pop(v, None)
-            log.info("evicted %s", evicted)
+        self._apply_cache_limits(protect=r.video_id)
         return meta
 
     def _speech_status(self, meta: VideoMetadata) -> str:

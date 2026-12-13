@@ -116,6 +116,7 @@ class YouTubeAdapter:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(canonical, download=True)
         except yt_dlp.utils.DownloadError as exc:
+            _remove_partial(dest_dir)
             msg = str(exc)
             hint = ""
             low = msg.lower()
@@ -129,10 +130,12 @@ class YouTubeAdapter:
                 hint = " yt-dlp needs a JavaScript runtime for YouTube; install Deno (`brew install deno`)."
             raise SourceError(f"YouTube download failed: {msg.strip()[:400]}.{hint}") from exc
         if info is None:
+            _remove_partial(dest_dir)
             raise SourceError("YouTube download was rejected by a filter (live, too long or too large).")
 
         files = [p for p in dest_dir.glob("source.*") if p.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}]
         if not files:
+            _remove_partial(dest_dir)
             raise SourceError("yt-dlp finished but produced no video file (it may exceed the size limit).")
         total = sum(p.stat().st_size for p in dest_dir.glob("source.*"))
         if total > settings.max_download_bytes:
@@ -163,3 +166,15 @@ class YouTubeAdapter:
                 "untrusted_fields": ["title", "channel", "description_excerpt", "chapters"],
             },
         )
+
+
+def _remove_partial(dest_dir: Path) -> None:
+    """Delete what a failed yt-dlp run left behind (partial and fragment files), and the folder
+    if nothing else is in it. Runs only on failure, when no usable source file was written."""
+    for p in dest_dir.glob("source.*"):
+        if p.is_file():
+            p.unlink(missing_ok=True)
+    try:
+        dest_dir.rmdir()  # only succeeds when empty
+    except OSError:
+        pass

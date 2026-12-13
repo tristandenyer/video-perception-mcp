@@ -223,6 +223,39 @@ class Store:
             return {r["video_id"] for r in c.execute(
                 "SELECT DISTINCT video_id FROM jobs WHERE status IN ('queued','running')").fetchall()}
 
+    def expire_unused(self, max_age_days: float) -> list[str]:
+        """Delete cached videos whose last use is older than ``max_age_days`` (busy ones are kept)."""
+        cutoff = time.time() - max_age_days * 86400
+        with self.conn() as c:
+            old = [r["video_id"] for r in c.execute(
+                "SELECT video_id FROM videos WHERE last_access < ?", (cutoff,)).fetchall()]
+        busy = self.busy_video_ids()
+        return [self.delete_video(v)["video_id"] for v in old if v not in busy]
+
+    def remove_orphans(self, tmp_dir: Path, min_age_s: float = 24 * 3600) -> dict[str, int]:
+        """Delete leftovers that no database row points to: interrupted downloads in ``tmp_dir``
+        and video folders without a row. Only items older than ``min_age_s`` are touched, so a
+        download in progress in another server process (several clients can share one data
+        folder) is left alone."""
+        cutoff = time.time() - min_age_s
+        removed = {"tmp_files": 0, "orphan_folders": 0}
+        if tmp_dir.is_dir():
+            for p in tmp_dir.iterdir():
+                if p.is_file() and p.stat().st_mtime < cutoff:
+                    p.unlink(missing_ok=True)
+                    removed["tmp_files"] += 1
+        with self.conn() as c:
+            known = {r["video_id"] for r in c.execute("SELECT video_id FROM videos").fetchall()}
+        if self.videos_dir.is_dir():
+            for d in self.videos_dir.iterdir():
+                if not d.is_dir() or d.name in known:
+                    continue
+                newest = max([d.stat().st_mtime] + [p.stat().st_mtime for p in d.rglob("*")])
+                if newest < cutoff:
+                    shutil.rmtree(d, ignore_errors=True)
+                    removed["orphan_folders"] += 1
+        return removed
+
     def evict_to_limit(self, limit_bytes: int, protect: str | None = None) -> list[str]:
         """Delete least-recently-used videos until the cache is under ``limit_bytes``."""
         with self.conn() as c:

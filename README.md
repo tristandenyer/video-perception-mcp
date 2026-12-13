@@ -419,6 +419,7 @@ client config's `env` block. Full list: [.env.example](.env.example).
 | `VIDEO_PERCEPTION_ALLOWED_ROOTS` | Movies, Videos, Downloads, Desktop, Documents/Zoom | Folders local videos may be read from (separated by `:`, or `;` on Windows). Set it to use videos stored elsewhere. |
 | `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
 | `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
+| `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS` | off | Remove cached videos not used for this many days. |
 | `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
 | `VIDEO_PERCEPTION_WHISPER_MODEL` | `small` | Local speech-to-text model (`tiny` is faster, `large-v3` more accurate). |
 | `VIDEO_PERCEPTION_ALLOW_CLOUD` | `0` | Must be `1`, plus `GEMINI_API_KEY`, before anything is sent to Gemini. |
@@ -491,7 +492,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 121 tests, about 12 s
+uv run pytest -q              # 125 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object

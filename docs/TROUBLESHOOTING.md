@@ -24,7 +24,7 @@ what is missing.
 | stdio server prints garbage / client disconnects | Something wrote to stdout. | Server logs go to stderr; check custom code does not `print()` in server paths. |
 | `objc: Class AVFFrameReceiver is implemented in both ...` on stderr | OpenCV and PyAV each bundle libavdevice; warning only. | Harmless (avdevice is not used). |
 | HTTP: `Refusing to bind a non-loopback address` | Binding beyond localhost without a token. | Set `VIDEO_PERCEPTION_HTTP_TOKEN`, or bind 127.0.0.1. |
-| Disk filling up | Downloads and caches. | `video-perception-mcp list`, `video-perception-mcp clear <id>` or `--all`; lower `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES`. |
+| Disk filling up | Downloads and caches. | `video-perception-mcp list`, `video-perception-mcp clear <id>` or `--all`; lower `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES`, or set `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS`. Leftovers from interrupted downloads are removed when the server starts (once they are a day old). Images the CLI saves to `video-perception-mcp-out/` are yours to delete. |
 | Desktop app: `spawn uv ENOENT` or `command not found: uv` | Apps started from the Dock or Start menu do not see your shell's `PATH`. | Use the full path from `which uv` as `command`. |
 | Client times out when the server first starts | Dependencies are still being installed on first launch (especially with `uvx`). | Run `uv run video-perception-mcp doctor` (or the `uvx ... doctor` command) once in a terminal, then restart the client. |
 | `uvx`: `current Python version (3.11) does not satisfy Python>=3.12` | `uvx` picked an older system Python. | Add `--python 3.12` before `--from`. |

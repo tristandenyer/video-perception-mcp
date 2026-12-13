@@ -9,6 +9,23 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
+Added
+- `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS`: remove cached videos that have not been used for
+  this many days. Off by default. Videos with a running background job are kept.
+
+Fixed
+- A YouTube download that failed partway left its partial files on disk. No database row
+  pointed to them, so the size limit never counted them and nothing removed them. They are
+  now deleted when the download fails.
+- When the server starts, it removes leftovers from interrupted downloads: files in
+  `<data folder>/tmp` and video folders with no database row. Only items more than a day old
+  are removed, because another server process may be downloading into the same folder.
+- The size limit (and the new age limit) is now applied when the server starts, not only
+  after a new video is added. Lowering `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` takes effect on
+  the next start.
+
 ## [1.2.1] - 2026-12-12
 
 Changed
@@ -147,6 +164,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.3.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.3.0
 [1.2.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.1
 [1.2.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.0
 [1.1.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.1
