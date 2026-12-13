@@ -1,0 +1,13 @@
+diff --git a/cart.js b/cart.js
+index e382c62..62d1091 100644
+--- a/cart.js
++++ b/cart.js
+@@ -9,7 +9,7 @@ function money(n) {
+ function shippingCost() {
+   const option = document.getElementById("shipping").selectedOptions[0];
+   if (option.dataset.free === "true") return 0;
+-  return option.value;
++  return Number(option.value);
+ }
+ 
+ function orderTotals(qty) {

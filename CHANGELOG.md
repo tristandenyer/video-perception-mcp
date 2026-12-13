@@ -9,6 +9,29 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+Added
+- Bug-report demo in `examples/bug-demo`: a narrated screen recording of a real checkout
+  bug, the app, the prompt, and the unedited result of a headless Claude Code run that
+  found and fixed the bug in 34 seconds.
+- README: "Use cases" section, with the demo's measured result.
+- `inspect_video` returns a `speech` field and, when a video has audio but no transcript,
+  lists `transcribe_audio` as the first next step.
+
+Changed
+- Pointer moments in the descriptive transcript report where the pointer settles (the spot
+  it circles or stops on), not where it happened to be when the word was spoken. The search
+  now looks 1 s before and 2.5 s after the cue (was 1.2 s either side), because people
+  usually point just after saying "this".
+- The descriptive transcript says clearly when a video's speech has not been transcribed
+  yet, and tells the agent not to conclude the video is silent. The server instructions say
+  the same.
+
+Both changes came from running the demo: the first version boxed empty space instead of
+the total being pointed at, and one agent run reported "no speech" for a narrated video.
+
+Documentation
 - `PLANS.md` renamed to `ROADMAP.md`; the internal project status section was removed.
 
 ## [1.1.1] - 2026-12-12
@@ -113,6 +136,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.2.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.0
 [1.1.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.0
 [1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2

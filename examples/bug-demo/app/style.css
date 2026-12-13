@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; background: #f5f5f7; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 18px 48px; background: #fff; border-bottom: 1px solid #e3e3e8; }
+.logo { font-weight: 700; font-size: 22px; letter-spacing: .3px; }
+.step { color: #6e6e73; }
+main { display: flex; gap: 40px; padding: 40px 48px; }
+.cart { flex: 1.6; background: #fff; border-radius: 14px; padding: 28px 32px; }
+h1 { margin: 0 0 20px; font-size: 28px; }
+h2 { margin: 0 0 18px; font-size: 22px; }
+.item { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-top: 1px solid #ececf0; border-bottom: 1px solid #ececf0; }
+.thumb { width: 72px; height: 72px; border-radius: 10px; background: linear-gradient(135deg, #2f6f4e, #7fb08f); }
+.name { flex: 1; font-weight: 600; }
+.name small { font-weight: 400; color: #6e6e73; }
+.qty input { width: 70px; margin-left: 8px; font-size: 18px; padding: 6px 8px; border: 1px solid #c7c7cc; border-radius: 8px; }
+.price { width: 90px; text-align: right; font-weight: 600; }
+.ship { display: block; margin-top: 26px; font-weight: 600; }
+.ship select { display: block; margin-top: 8px; font-size: 18px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c7c7cc; width: 360px; background: #fff; }
+.summary { flex: 1; background: #fff; border-radius: 14px; padding: 28px 32px; align-self: flex-start; }
+.row { display: flex; justify-content: space-between; padding: 10px 0; }
+.total { border-top: 1px solid #e3e3e8; margin-top: 8px; padding-top: 16px; font-size: 24px; font-weight: 700; }
+button { margin-top: 22px; width: 100%; padding: 14px; font-size: 18px; font-weight: 600; color: #fff; background: #2f6f4e; border: 0; border-radius: 10px; }
+#cursor { position: fixed; left: 0; top: 0; width: 22px; height: 22px; z-index: 99; pointer-events: none;
+  background: no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><path d='M2 1 L2 18 L7 13.5 L10.5 21 L13.5 19.6 L10 12.3 L16.5 12.3 Z' fill='black' stroke='white' stroke-width='1.4'/></svg>"); }

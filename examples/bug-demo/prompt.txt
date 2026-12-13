@@ -1,0 +1,3 @@
+A teammate sent bug-report.mp4 (a screen recording) about our checkout page. The page's code is in this folder.
+Use the video-perception tools to watch the recording, including what is on screen when they point at something. Then find the cause in the code, fix it, and check the fix with node.
+Finish with a short report: what the video shows (with timestamps), the cause (file and line), and the change you made.

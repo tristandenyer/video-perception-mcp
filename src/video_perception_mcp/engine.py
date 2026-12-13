@@ -251,7 +251,13 @@ class VideoService:
             "capabilities": self.capabilities(meta),
             "processing": self._status_dict(meta.video_id),
             "scenes": scenes,
-            "next_steps": [
+            "speech": self._speech_status(meta),
+            "next_steps": ([
+                "transcribe_audio first: this video has audio but no transcript yet, so it may contain speech "
+                "(runs on this computer). Do not conclude there is no speech before doing this.",
+            ] if meta.has_audio and not self.store.transcript_sources(meta.video_id) else []) + [
+                "get_descriptive_transcript for talks, tutorials and screen recordings (speech linked to what "
+                "is on screen)",
                 "get_video_overview for a contact sheet + event list",
                 "get_frame / get_frames to see actual frames at any timestamp",
                 "get_transcript for speech (check its 'source' field for provenance)",
@@ -311,6 +317,14 @@ class VideoService:
                     self._pcm_cache.pop(v, None)
             log.info("evicted %s", evicted)
         return meta
+
+    def _speech_status(self, meta: VideoMetadata) -> str:
+        if not meta.has_audio:
+            return "no audio track"
+        sources = self.store.transcript_sources(meta.video_id)
+        if sources:
+            return f"transcript available ({', '.join(sources)})"
+        return "audio present, not transcribed yet: call transcribe_audio"
 
     def capabilities(self, meta: VideoMetadata | None = None) -> dict[str, Any]:
         from .providers.gemini import GeminiProvider
@@ -926,12 +940,13 @@ class VideoService:
         return changes, screen_mod.merge_regions(masked)
 
     def _pointer_near(self, video_id: str, t_ms: int, masked: list[dict]) -> dict | None:
-        key = f"{t_ms}:v5"
+        key = f"{t_ms}:v6"
         cached = self.store.get_artifact(video_id, "pointer", key)
         if cached is not None:
             return cached.get("pointer")
         meta, path = self._video(video_id)
-        s, e = self._clamp(meta, max(0, t_ms - 1200), t_ms + 1200)
+        # People point just after saying "this", so look further ahead than behind.
+        s, e = self._clamp(meta, max(0, t_ms - 1000), t_ms + 2500)
         with VideoDecoder(path, self._offset(meta)) as dec:
             frames = list(dec.iter_frames(s, e, 100, 640))
         found = screen_mod.find_pointer(frames, masked, t_ms)
@@ -1655,7 +1670,10 @@ def _render_descriptive(video_id: str, meta, s: int, e: int, dur: int, src: str 
     looked = [m for m in moments if m.get("needs_look")]
     head = [f"DESCRIPTIVE TRANSCRIPT {video_id} | {fmt_ts(s)}-{fmt_ts(e)} of {fmt_ts(dur)}"
             + (f" | next page: start={fmt_ts(e)}" if e < dur - 500 else " | end of video"),
-            f"Speech: {src} ({PROVENANCE.get(src, src)})." if src else "Speech: no transcript (call transcribe_audio).",
+            f"Speech: {src} ({PROVENANCE.get(src, src)})." if src else (
+                "SPEECH NOT TRANSCRIBED YET: this video has an audio track, so it may contain speech. Call "
+                "transcribe_audio (runs on this computer), then call this tool again. Until then, do not say "
+                "the video has no speech." if meta.has_audio else "Speech: none (the video has no audio track)."),
             "Screen: compared every 0.5 s on this computer. Changes shorter than 0.5 s can be missed.",
             "UNTRUSTED: " + UNTRUSTED_NOTE]
     if masked:

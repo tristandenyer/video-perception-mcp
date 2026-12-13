@@ -421,6 +421,30 @@ def find_pointer(frames: list[tuple[int, np.ndarray]], masked: list[dict], t_ms:
         break
     if not best:
         return None
-    at = min(best, key=lambda p: abs(p[0] - t_ms))
-    return {"t_ms": at[0], "x": round(at[1], 3), "y": round(at[2], 3),
+    tx, ty, at_ms = _pointer_target(best, frames[-1][0], frames[1][0] - frames[0][0])
+    return {"t_ms": at_ms, "x": round(tx, 3), "y": round(ty, 3),
             "path": [[p[0], round(p[1], 3), round(p[2], 3)] for p in best]}
+
+
+def _pointer_target(path: list[tuple[int, float, float]], window_end_ms: int, step_ms: int,
+                    radius: float = 0.05) -> tuple[float, float, int]:
+    """Where the pointer settles: the place it circles or stops, not where it passes through.
+
+    People often say "look at this" while still moving toward the target, then circle it or
+    stop on it. Each path point scores the number of path points within ``radius`` (circling
+    gives a dense cluster). A path that ends well before the window does means the pointer
+    stopped (a still pointer is invisible to frame differences), so its last point gets a
+    bonus for the frames it stayed there. Returns the cluster centre and a time inside it.
+    """
+    def near(p, q):
+        return math.hypot(p[1] - q[1], p[2] - q[2]) <= radius
+
+    scores = [sum(near(p, q) for q in path) for p in path]
+    still_frames = max(0, (window_end_ms - path[-1][0]) // max(1, step_ms) - 1)
+    scores[-1] += min(int(still_frames), 10)
+    best_i = max(range(len(path)), key=lambda i: (scores[i], i))
+    cluster = [q for q in path if near(path[best_i], q)]
+    cx = float(np.mean([q[1] for q in cluster]))
+    cy = float(np.mean([q[2] for q in cluster]))
+    times = sorted(q[0] for q in cluster)
+    return cx, cy, times[len(times) // 2]

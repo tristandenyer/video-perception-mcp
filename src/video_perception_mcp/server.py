@@ -30,6 +30,9 @@ Video perception tools. They let you look at actual video frames, not just trans
 To follow a talk, tutorial or screen recording as a viewer would (speech plus what was shown and pointed at),
 use get_descriptive_transcript and fill its gaps with describe_moments.
 
+If a video has audio but no transcript (inspect_video shows "speech"), call transcribe_audio before
+drawing conclusions about what is said. A missing transcript does not mean the video is silent.
+
 Typical flow: inspect_video -> get_video_overview (one contact-sheet image + event list) ->
 inspect_segment / get_frames around the moments that matter -> get_frame at full resolution
 for detail -> compare_frames / detect_motion / track_object / read_screen_text for

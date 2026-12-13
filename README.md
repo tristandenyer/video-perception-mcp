@@ -34,6 +34,7 @@ Works with public YouTube videos, direct video links and local files (`.mp4 .mov
 - [Why](#why)
 - [How it works](#how-it-works)
 - [What it can do](#what-it-can-do)
+- [Use cases](#use-cases)
 - [Quick start: let your AI agent set it up](#quick-start-let-your-ai-agent-set-it-up)
 - [Manual install](#manual-install)
 - [Connect your AI client](#connect-your-ai-client)
@@ -148,6 +149,60 @@ about 30–50 ms; repeated requests are served from cache. More:
 
 It also provides an MCP prompt, `investigate_video`, that walks the agent through an
 evidence-based method and ends with a coverage report.
+
+## Use cases
+
+Meeting and note-taking tools tell you what was said. This lets your agent act on what was
+shown, on your own computer.
+
+- **Bug-report recordings to fixes.** Someone records "I click here, and then this
+  happens." The agent reads the error on screen, sees what was clicked, and fixes the code
+  in your repository.
+- **Design and product reviews to tickets.** "Move this up, this label is wrong": each
+  "this" is linked to the element on screen, so every ticket says exactly what to change.
+- **Recorded walkthroughs to runbooks.** The agent writes the exact commands and settings
+  that were shown on screen, which speech usually leaves out.
+- **Training recordings to step-by-step guides**, with the timestamp of each step.
+- **Confidential recordings.** Transcription and analysis run locally. Nothing is uploaded
+  unless you turn on cloud analysis.
+
+Works with recordings saved as files (Zoom local recordings, Loom downloads, screen
+recordings) and YouTube links. It does not join live meetings or tell speakers apart.
+
+### Example: a bug video becomes a fix in 34 seconds
+
+A 24-second screen recording: the narrator sets quantity 3, picks Express shipping and says
+"look at this number right here, that can't be right." They never say the number. One
+command, with no further input:
+
+```bash
+claude -p "$(cat prompt.txt)" --mcp-config mcp.json --allowedTools "mcp__video-perception__*" Read Edit Glob Grep "Bash(node:*)"
+```
+
+The agent transcribed the speech locally, read the descriptive transcript, and got the frame
+the narrator pointed at:
+
+```
+[00:16.1] SAY Look at this number right here that can't be right. Can someone take a look?
+[00:16.1] POINT m16100 speaker says "Look at this", "right here": pointer at x 0.91, y 0.46 (middle right)
+```
+
+<img src="docs/assets/bug-demo-pointer.jpg" alt="The frame the agent received: the pointer circles a wrong total of $547.50" width="560">
+
+It reported that the total was $547.50 instead of $61.50, found the cause (`cart.js:12`
+returned the shipping price as text, so `54 + "7.50"` became `"547.50"`), made a one-line
+fix, and checked it with `node`.
+
+| | Measured (one run) |
+|---|---|
+| Time, from command to finished report | 34 seconds |
+| Cost reported by Claude Code (Claude Sonnet 5.5) | $0.20 |
+| People involved after the recording | none |
+
+Doing the same by hand (watch, reproduce, trace the code, fix, test) is roughly 10 to 15
+minutes for an example this small. That is our estimate, not a measurement. The video, app,
+prompt, unedited agent report and steps to rerun it are in
+[examples/bug-demo](examples/bug-demo/).
 
 ## Quick start: let your AI agent set it up
 
@@ -427,7 +482,7 @@ changed in each one: [CHANGELOG.md](CHANGELOG.md). To be told about new versions
 |---|---|
 | See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
 | Update to the latest version | `git pull` then `uv sync --all-extras` in your clone, then restart your AI client |
-| Install one specific version | `git clone --branch v1.0.2 https://github.com/tristandenyer/video-perception-mcp` |
+| Install one specific version | `git clone --branch v1.2.0 https://github.com/tristandenyer/video-perception-mcp` |
 | Run one specific version with `uvx` | add `@v1.0.2` to the end of the GitHub URL in the `uvx` command (see [docs/CLIENTS.md](docs/CLIENTS.md)) |
 
 Please include your version in bug reports.
@@ -436,7 +491,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 117 tests, about 12 s
+uv run pytest -q              # 120 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
