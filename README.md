@@ -20,8 +20,8 @@ ability to look at video: real frames at any timestamp, frame-by-frame stepping,
 motion, on-screen text, sound events, and a **descriptive transcript** that links "look right
 here" in the narration to what was on screen at that moment.
 
-Works with public YouTube videos, direct video links and local files (`.mp4 .mov .webm
-.mkv .avi`). Runs on your computer. No paid API needed.
+Works with public YouTube videos, Loom share links, direct video links and local files
+(`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API needed.
 
 <p align="center">
   <img src="docs/assets/overview.png" width="900"
@@ -74,7 +74,7 @@ This server gives the agent its own eyes on the video:
 flowchart LR
     user(["You"])
     agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
-    src["YouTube<br/>video URL<br/>local file"]
+    src["YouTube, Loom<br/>video URL<br/>local file"]
     gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
 
     user <-->|"question ⇄ answer<br/>with timestamps"| agent
@@ -128,7 +128,7 @@ about 30–50 ms; repeated requests are served from cache. More:
 
 | You want the agent to... | Tool |
 |---|---|
-| Open a YouTube URL, direct video URL or local file | `inspect_video` |
+| Open a YouTube or Loom link, direct video URL or local file | `inspect_video` |
 | See the whole video in one image, with scenes and events to check | `get_video_overview` |
 | See the exact frame at a timestamp, cropped, or at original resolution | `get_frame` |
 | Step through a moment at 0.1–60 fps or every native frame | `get_frames` |
@@ -167,7 +167,7 @@ shown, on your own computer.
   unless you turn on cloud analysis.
 
 Works with recordings saved as files (Zoom local recordings, which are readable by default
-from `Documents/Zoom`; Loom downloads; screen recordings) and YouTube links. It does not join
+from `Documents/Zoom`; screen recordings), YouTube links and Loom share links. It does not join
 live meetings or tell speakers apart.
 
 TikTok, Instagram and similar apps: save the video with the app's own download button, then
@@ -440,6 +440,10 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 - Remote URLs must point to public internet addresses; private network addresses are refused.
 - YouTube: public videos only. No logins or cookies are used, so private, members-only,
   age-restricted and DRM-protected videos are not accessed.
+- Loom: share links only when the owner allows viewers to download the video. The setting is
+  checked first, and the link is refused if downloads are off or the setting cannot be
+  confirmed. Password-protected and workspace-only Looms are refused. Loom's transcript is
+  used when Loom provides one; otherwise transcribe locally.
 - Nothing goes to Gemini unless you set `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key.
   Uploading a local file also needs `authorize_upload=true` on the call, which the agent is
   told to ask you about first.
@@ -497,7 +501,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 125 tests, about 12 s
+uv run pytest -q              # 135 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object

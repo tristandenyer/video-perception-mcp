@@ -19,7 +19,7 @@ from ..config import Settings
 @dataclass
 class ResolvedSource:
     video_id: str
-    kind: str  # local_file | http_file | youtube
+    kind: str  # local_file | http_file | youtube | loom
     ref: str  # what we show to agents (URL or file name)
     path: Path  # local file to decode
     owns_file: bool  # True if the file lives in our cache and may be deleted
@@ -50,6 +50,7 @@ def content_hash(path: Path, prefix: str) -> str:
 def get_adapters() -> list[SourceAdapter]:
     from .http_file import HttpFileAdapter
     from .local import LocalFileAdapter
+    from .loom import LoomAdapter
     from .youtube import YouTubeAdapter
 
-    return [YouTubeAdapter(), HttpFileAdapter(), LocalFileAdapter()]
+    return [YouTubeAdapter(), LoomAdapter(), HttpFileAdapter(), LocalFileAdapter()]

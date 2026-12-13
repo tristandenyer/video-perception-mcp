@@ -80,7 +80,7 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
                                           open_world_hint=True), structured_output=False)
     def inspect_video(
         source: Annotated[str, Field(description="Local file path, direct video URL (.mp4/.mov/.webm/.mkv/.avi), "
-                                                 "or public YouTube URL.")],
+                                                 "public YouTube URL, or Loom share link.")],
         wait_for_index: Annotated[bool, Field(description="Build the visual index before returning (videos up to "
                                                           "20 min). Long videos index in the background.")] = True,
     ) -> Content:

@@ -9,6 +9,17 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
+Added
+- Loom share links (`loom.com/share/...` and `loom.com/embed/...`). A Loom is downloaded only
+  when its owner allows viewers to download it: the setting is checked before anything is
+  fetched, and the link is refused if downloads are off or the setting cannot be confirmed.
+  Password-protected and workspace-only Looms are refused with a clear message. Loom's own
+  transcript is used as captions when Loom provides one; otherwise `transcribe_audio` runs
+  locally as usual. Downloads are cached by Loom id, like YouTube videos.
+
+Documentation
 - README: how to analyze TikTok, Instagram and similar videos (save the file with the app's own
   download button).
 
@@ -167,6 +178,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.4.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.4.0
 [1.3.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.3.0
 [1.2.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.1
 [1.2.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.2.0

@@ -33,8 +33,12 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 
 ## Known gaps
 
-- **yt-dlp** makes its own requests to YouTube hosts; the SSRF check covers the canonical
-  watch URL only.
+- **yt-dlp** makes its own requests to YouTube and Loom hosts; the SSRF check covers the
+  canonical watch or share URL only.
+- **Loom download permission**: Loom links are fetched only when Loom reports that the owner
+  allows downloads (`download_enabled`). yt-dlp's stock Loom extractor ignores that setting,
+  so this project wraps it and checks first; if Loom changes how it reports the setting,
+  links are refused rather than fetched.
 - **Decoder vulnerabilities**: libav bugs in malformed files are possible; keep PyAV
   updated. Running the server in a sandbox or container gives stronger isolation.
 - **Copyright and platform terms** are the user's responsibility. The server does not
