@@ -42,5 +42,8 @@ already downloaded) runs in 6.9 s including test-media generation.
   20 minutes.
 - faster-whisper `small` on Apple Silicon CPU: commonly a few times faster than real time;
   a 10-minute talk likely takes 2–5 minutes. Not measured here.
-- Memory: frames are streamed; peak use is dominated by the decoded audio
-  (16 kHz float32 = 3.8 MB per minute, about 230 MB for one hour) and the whisper model.
+- Memory: frames are streamed. Decoded audio (16 kHz float32 = 3.8 MB per minute, about
+  230 MB for one hour) is cached on disk and memory-mapped. Audio analysis works in
+  40-second blocks: measured extra memory was about 100 MB for 10 minutes and about 120 MB
+  for 3 hours (before 1.0.3: about 1,500 MB for 10 minutes, growing with length). The
+  whisper model adds its own memory during transcription.

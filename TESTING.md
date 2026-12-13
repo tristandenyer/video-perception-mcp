@@ -52,7 +52,7 @@ so they check correctness, not only that functions return data.
 
 ## Results (2026-12-12, Apple M5, macOS 27.2.1, Python 3.12.14)
 
-`106 passed` in about 9 s (`uv run pytest -q`), including the slow transcription test.
+`113 passed` in about 11 s (`uv run pytest -q`), including the slow transcription test.
 
 ## Not covered by automated tests
 

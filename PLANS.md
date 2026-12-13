@@ -33,7 +33,7 @@ Ordered by value to the core goal (agents reaching evidence-based conclusions ab
    slope, plus a content-change detector for screen recordings (UI changes without cuts).
 6. **Streaming for very long videos**: progressive index results, keyframe-only
    reconnaissance for multi-hour files, and pagination for events.
-7. **SSRF hardening**: connect to the validated IP directly to close the DNS-rebinding window.
+7. ~~**SSRF hardening**~~: done in 1.0.3 (downloads connect to the checked address).
 8. **MLX-Whisper backend** for faster transcription on Apple GPUs; speaker diarization option.
 9. **Audio event classification** (optional local model) to name sound categories as
    `model_interpretation`, separate from the measured transients.

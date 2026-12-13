@@ -304,6 +304,9 @@ class VideoService:
                 log.warning("caption parse failed for %s: %s", cap_path.name, exc)
         evicted = self.store.evict_to_limit(self.settings.cache_limit_bytes, protect=r.video_id)
         if evicted:
+            with self._pcm_guard:
+                for v in evicted:
+                    self._pcm_cache.pop(v, None)
             log.info("evicted %s", evicted)
         return meta
 
@@ -758,19 +761,21 @@ class VideoService:
             return None
         cache = self.store.video_dir(video_id) / "audio16k.npy"
         offset_file = cache.with_suffix(".offset")
-        if cache.exists() and offset_file.exists():
-            pcm = np.load(cache)
-            off = float(offset_file.read_text())
-        else:
+        if not (cache.exists() and offset_file.exists()):
             got = media.load_audio_mono(path, 16000)
             if got is None:
                 return None
-            pcm, audio_start = got
+            decoded, audio_start = got
             off = audio_start - self._offset(meta)
             tmp = cache.with_suffix(".tmp.npy")
-            np.save(tmp, pcm)
+            np.save(tmp, decoded)
+            del decoded
             tmp.replace(cache)
             offset_file.write_text(str(off))
+        # Memory-mapped and read-only: the operating system pages in only the parts
+        # that are read, so a long track does not have to fit in memory at once.
+        pcm = np.load(cache, mmap_mode="r")
+        off = float(offset_file.read_text())
         with self._pcm_guard:
             self._pcm_cache[video_id] = (pcm, off)
             while len(self._pcm_cache) > 4:
@@ -1421,9 +1426,9 @@ class VideoService:
     def clear_cache(self, video_id: str | None = None, all_videos: bool = False,
                     keep_source: bool = False) -> ToolOutput:
         if all_videos:
-            out = [self.store.delete_video(v["video_id"], keep_source) for v in self.store.list_videos()]
-            with self._pcm_guard:
+            with self._pcm_guard:  # release memory-mapped audio before deleting files
                 self._pcm_cache.clear()
+            out = [self.store.delete_video(v["video_id"], keep_source) for v in self.store.list_videos()]
             return ToolOutput({"deleted": out})
         if not video_id:
             raise ToolError("Give video_id, or all_videos=true.")

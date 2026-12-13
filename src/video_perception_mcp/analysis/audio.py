@@ -19,29 +19,54 @@ def _db(x: np.ndarray) -> np.ndarray:
     return 20 * np.log10(np.maximum(x, 1e-6))
 
 
+CHUNK_HOPS = 4_000  # hops per block (40 s of audio): about 100 MB extra memory at any length
+
+
 def envelope(pcm: np.ndarray) -> np.ndarray:
-    """RMS level per 10 ms hop, in dBFS."""
+    """RMS level per 10 ms hop, in dBFS. Works block by block so memory stays bounded."""
     n = len(pcm) // HOP
-    if n == 0:
-        return np.zeros(0)
-    frames = pcm[: n * HOP].reshape(n, HOP)
-    return _db(np.sqrt((frames ** 2).mean(axis=1)))
+    out = np.empty(n, dtype=np.float32)
+    for a in range(0, n, CHUNK_HOPS):
+        b = min(n, a + CHUNK_HOPS)
+        frames = np.asarray(pcm[a * HOP: b * HOP], dtype=np.float32).reshape(b - a, HOP)
+        out[a:b] = _db(np.sqrt((frames * frames).mean(axis=1)))
+    return out
 
 
 def _spectral(pcm: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Spectral flux, centroid and share of power below 300 Hz, per hop."""
+    """Spectral flux, centroid and share of power below 300 Hz, per hop.
+
+    Computed in blocks of CHUNK_HOPS windows; the last log-magnitude row of each block is
+    carried over so flux is identical to a single pass.
+    """
     n = max(0, (len(pcm) - WIN) // HOP + 1)
+    flux = np.zeros(n, dtype=np.float32)
+    centroid = np.zeros(n, dtype=np.float32)
+    low = np.zeros(n, dtype=np.float32)
     if n == 0:
-        return np.zeros(0), np.zeros(0), np.zeros(0)
-    idx = np.arange(WIN)[None, :] + HOP * np.arange(n)[:, None]
-    frames = pcm[idx] * np.hanning(WIN)[None, :]
-    mag = np.abs(np.fft.rfft(frames, axis=1))
-    freqs = np.fft.rfftfreq(WIN, 1 / SR)
-    centroid = (mag * freqs).sum(axis=1) / np.maximum(mag.sum(axis=1), 1e-9)
-    power = mag ** 2
-    low = power[:, freqs < 300].sum(axis=1) / np.maximum(power.sum(axis=1), 1e-12)
-    logmag = np.log1p(mag)
-    flux = np.concatenate([[0.0], np.maximum(np.diff(logmag, axis=0), 0).sum(axis=1)])
+        return flux, centroid, low
+    window = np.hanning(WIN).astype(np.float32)
+    freqs = np.fft.rfftfreq(WIN, 1 / SR).astype(np.float32)
+    low_bins = freqs < 300
+    prev: np.ndarray | None = None
+    for a in range(0, n, CHUNK_HOPS):
+        b = min(n, a + CHUNK_HOPS)
+        seg = np.asarray(pcm[a * HOP: (b - 1) * HOP + WIN], dtype=np.float32)
+        frames = np.lib.stride_tricks.sliding_window_view(seg, WIN)[::HOP] * window
+        mag = np.abs(np.fft.rfft(frames, axis=1)).astype(np.float32)
+        total = mag.sum(axis=1)
+        centroid[a:b] = (mag * freqs).sum(axis=1) / np.maximum(total, 1e-9)
+        power = mag * mag
+        low[a:b] = power[:, low_bins].sum(axis=1) / np.maximum(power.sum(axis=1), 1e-12)
+        logmag = np.log1p(mag)
+        rows = logmag if prev is None else np.vstack([prev[None, :], logmag])
+        diff = np.maximum(np.diff(rows, axis=0), 0).sum(axis=1)
+        if prev is None:
+            flux[a] = 0.0
+            flux[a + 1:b] = diff
+        else:
+            flux[a:b] = diff
+        prev = logmag[-1].copy()
     return flux, centroid, low
 
 
@@ -134,11 +159,13 @@ def analyse_audio(pcm: np.ndarray, start_offset_ms: float = 0.0, silence_db: flo
 
 def level_series(pcm: np.ndarray, start_ms: int, end_ms: int, offset_ms: float, step_ms: int = 100) -> list[dict]:
     """Compact loudness curve for an interval (dBFS per step)."""
-    env = envelope(pcm)
-    out = []
     per = max(1, step_ms // 10)
     i0 = max(0, int((start_ms - offset_ms) / 10))
-    i1 = min(len(env), int((end_ms - offset_ms) / 10))
-    for i in range(i0, i1, per):
-        out.append({"t_ms": int(i * 10 + offset_ms), "dbfs": round(float(env[i:i + per].max()), 1)})
+    i1 = min(len(pcm) // HOP, int((end_ms - offset_ms) / 10))
+    if i1 <= i0:
+        return []
+    env = envelope(pcm[i0 * HOP: i1 * HOP])  # only the requested interval
+    out = []
+    for k in range(0, i1 - i0, per):
+        out.append({"t_ms": int((i0 + k) * 10 + offset_ms), "dbfs": round(float(env[k:k + per].max()), 1)})
     return out

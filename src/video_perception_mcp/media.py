@@ -298,16 +298,31 @@ def load_audio_mono(path: Path, sample_rate: int = 16000,
                 return None
             stream = c.streams.audio[0] if stream_index is None else c.streams[stream_index]
             resampler = av.AudioResampler(format="flt", layout="mono", rate=sample_rate)
-            chunks: list[np.ndarray] = []
+            # Write into one growing buffer instead of a list of chunks plus a final
+            # concatenate, which held two full copies of the track at once.
+            est_s = float(c.duration / 1_000_000) if c.duration else 60.0
+            buf = np.empty(int(est_s * sample_rate) + sample_rate, dtype=np.float32)
+            n = 0
+
+            def put(rf) -> None:
+                nonlocal buf, n
+                a = rf.to_ndarray().reshape(-1)
+                if n + len(a) > len(buf):
+                    grown = np.empty(max(n + len(a), int(len(buf) * 1.5)), dtype=np.float32)
+                    grown[:n] = buf[:n]
+                    buf = grown
+                buf[n:n + len(a)] = a
+                n += len(a)
+
             for frame in c.decode(stream):
                 if start_ms is None and frame.time is not None:
                     start_ms = frame.time * 1000.0
                 for rf in resampler.resample(frame):
-                    chunks.append(rf.to_ndarray().reshape(-1))
+                    put(rf)
             for rf in resampler.resample(None):
-                chunks.append(rf.to_ndarray().reshape(-1))
+                put(rf)
     except (av.FFmpegError, OSError) as exc:
         raise MediaError(f"Audio decoding failed: {exc}") from exc
-    if not chunks:
+    if n == 0:
         return np.zeros(0, dtype=np.float32), 0.0
-    return np.concatenate(chunks).astype(np.float32, copy=False), float(start_ms or 0.0)
+    return buf[:n], float(start_ms or 0.0)

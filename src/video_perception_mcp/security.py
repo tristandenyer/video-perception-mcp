@@ -73,6 +73,17 @@ def is_public_ip(ip: str) -> bool:
 
 def validate_url(url: str, allow_private: bool = False) -> str:
     """Accept only http(s) URLs whose host resolves exclusively to public addresses."""
+    checked_addresses(url, allow_private)
+    return url
+
+
+def checked_addresses(url: str, allow_private: bool = False) -> list[str]:
+    """Resolve the URL's host once and return its addresses, all checked.
+
+    Callers must connect to one of these addresses (not resolve the name again), so a DNS
+    server cannot answer with a public address for the check and a private one for the
+    connection (DNS rebinding).
+    """
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:
         raise SecurityError("Only http and https URLs are accepted.")
@@ -80,20 +91,22 @@ def validate_url(url: str, allow_private: bool = False) -> str:
         raise SecurityError("URL has no host.")
     if parsed.username or parsed.password:
         raise SecurityError("URLs with embedded credentials are not accepted.")
-    if allow_private:
-        return url
     try:
-        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80),
+                                   type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
         raise SourceError(f"Cannot resolve host {parsed.hostname}.") from exc
-    for info in infos:
-        ip = info[4][0]
-        if not is_public_ip(ip):
-            raise SecurityError(
-                f"{parsed.hostname} resolves to a non-public address ({ip}). Private network URLs are "
-                "blocked; set VIDEO_PERCEPTION_ALLOW_PRIVATE_NETWORK_URLS=1 to allow them."
-            )
-    return url
+    ips = list(dict.fromkeys(info[4][0] for info in infos))
+    if not allow_private:
+        for ip in ips:
+            if not is_public_ip(ip):
+                raise SecurityError(
+                    f"{parsed.hostname} resolves to a non-public address ({ip}). Private network URLs are "
+                    "blocked; set VIDEO_PERCEPTION_ALLOW_PRIVATE_NETWORK_URLS=1 to allow them."
+                )
+    if not ips:
+        raise SourceError(f"Cannot resolve host {parsed.hostname}.")
+    return ips
 
 
 def run_command(args: list[str], timeout: float, input_bytes: bytes | None = None) -> subprocess.CompletedProcess[bytes]:

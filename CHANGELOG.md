@@ -5,6 +5,25 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-12
+
+Fixes the two review items left open in 1.0.2.
+
+Security
+- Direct video URL downloads now resolve each host once and connect to that checked
+  address. Before, the address was checked and then looked up again by the HTTP library,
+  so a hostile DNS server could pass the check with a public address and then send the
+  connection to a private one (DNS rebinding). HTTPS certificates are still verified
+  against the host name. Proxy environment variables are not used for these downloads.
+
+Fixed
+- Long videos no longer need large amounts of memory for audio analysis. It now works in
+  40-second blocks, and the cached audio is memory-mapped instead of loaded whole.
+  Measured extra memory: about 1,500 MB for 10 minutes before, about 100 MB for 10 minutes
+  and about 120 MB for 3 hours now. Results are unchanged (checked by a test).
+- Audio decoding writes into one buffer instead of holding two full copies of the track.
+
+Documentation
 - README: "How it works" (with the diagram) moved up, directly after "Why".
 
 ## [1.0.2] - 2026-12-12
@@ -65,6 +84,6 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
-[1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
+[1.0.3]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.3 [1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
 [1.0.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.0

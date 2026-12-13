@@ -1,29 +1,26 @@
 """Direct video file URLs (https://example.com/clip.mp4).
 
-Downloads stream to a temporary file with a size cap and are revalidated against the
-SSRF guard on every redirect.
+Downloads stream to a temporary file with a size cap. Every hop (including redirects) is
+resolved once, checked by the SSRF guard, and connected to by that checked address.
+HTTP proxy environment variables are not used for these downloads.
 """
 
 from __future__ import annotations
 
+import http.client
 import os
 import shutil
+import socket
+import ssl
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 from ..config import Settings
-from ..security import VIDEO_EXTENSIONS, SourceError, validate_url
+from ..security import VIDEO_EXTENSIONS, SourceError, checked_addresses
 from . import ResolvedSource, content_hash
 
 VIDEO_MIME_PREFIXES = ("video/", "application/octet-stream", "binary/octet-stream")
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):  # noqa: ANN002
-        return None
 
 
 class HttpFileAdapter:
@@ -58,27 +55,66 @@ class HttpFileAdapter:
                               title=Path(urlparse(source).path).name, extra={"final_url": final_url})
 
 
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """HTTP connection to an address chosen in advance (the one that passed the SSRF check)."""
+
+    def __init__(self, host: str, port: int, ip: str, timeout: float):
+        super().__init__(host, port, timeout=timeout)
+        self._ip = ip
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection((self._ip, self.port), self.timeout)
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS to a checked address; the certificate is still verified against the host name."""
+
+    def __init__(self, host: str, port: int, ip: str, timeout: float):
+        super().__init__(host, port, timeout=timeout, context=ssl.create_default_context())
+        self._ip = ip
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self._ip, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
+def _open(url: str, ips: list[str], timeout: float) -> tuple[http.client.HTTPConnection, http.client.HTTPResponse]:
+    parsed = urlparse(url)
+    https = parsed.scheme == "https"
+    port = parsed.port or (443 if https else 80)
+    path = parsed.path or "/"
+    if parsed.query:
+        path += "?" + parsed.query
+    last: Exception | None = None
+    for ip in ips:  # every address here passed the check; try them in order
+        cls = _PinnedHTTPSConnection if https else _PinnedHTTPConnection
+        conn = cls(parsed.hostname or "", port, ip, timeout)
+        try:
+            conn.request("GET", path, headers={"User-Agent": "video-perception-mcp", "Accept": "*/*"})
+            return conn, conn.getresponse()
+        except (OSError, http.client.HTTPException) as exc:
+            conn.close()
+            last = exc
+    raise SourceError(f"Download failed: {last}")
+
+
 def download(url: str, dest: Path, settings: Settings, max_redirects: int = 5) -> str:
-    opener = urllib.request.build_opener(_NoRedirect)
+    """Stream ``url`` to ``dest``. Each hop is resolved once, checked, and connected to by address."""
     current = url
     for _ in range(max_redirects + 1):
-        validate_url(current, settings.allow_private_network_urls)
-        req = urllib.request.Request(current, headers={"User-Agent": "video-perception-mcp/0.1"})
+        ips = checked_addresses(current, settings.allow_private_network_urls)
+        conn, resp = _open(current, ips, settings.network_timeout_s)
         try:
-            resp = opener.open(req, timeout=settings.network_timeout_s)  # noqa: S310 - scheme validated
-        except urllib.error.HTTPError as exc:
-            if exc.code in (301, 302, 303, 307, 308) and exc.headers.get("Location"):
-                current = urljoin(current, exc.headers["Location"])
+            if resp.status in (301, 302, 303, 307, 308) and resp.getheader("Location"):
+                current = urljoin(current, resp.getheader("Location"))
                 continue
-            raise SourceError(f"Download failed: HTTP {exc.code}. Check that the URL is public.") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise SourceError(f"Download failed: {exc}") from exc
-        with resp:
-            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if resp.status != 200:
+                raise SourceError(f"Download failed: HTTP {resp.status}. Check that the URL is public.")
+            ctype = (resp.getheader("Content-Type") or "").lower()
             if ctype and not ctype.startswith(VIDEO_MIME_PREFIXES):
                 raise SourceError(f"URL did not return a video (Content-Type: {ctype}).")
-            length = resp.headers.get("Content-Length")
-            if length and int(length) > settings.max_download_bytes:
+            length = resp.getheader("Content-Length")
+            if length and length.isdigit() and int(length) > settings.max_download_bytes:
                 raise SourceError(
                     f"File is {int(length)} bytes, above the {settings.max_download_bytes}-byte limit "
                     "(VIDEO_PERCEPTION_MAX_DOWNLOAD_BYTES)."
@@ -90,5 +126,7 @@ def download(url: str, dest: Path, settings: Settings, max_redirects: int = 5) -
                     if total > settings.max_download_bytes:
                         raise SourceError("Download exceeded VIDEO_PERCEPTION_MAX_DOWNLOAD_BYTES; stopped.")
                     f.write(chunk)
-        return current
+            return current
+        finally:
+            conn.close()
     raise SourceError("Too many redirects.")
