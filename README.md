@@ -382,7 +382,7 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 - Nothing goes to Gemini unless you set `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key.
   Uploading a local file also needs `authorize_upload=true` on the call, which the agent is
   told to ask you about first.
-- The HTTP mode listens only on 127.0.0.1 unless you set an access token.
+- The HTTP mode listens only on 127.0.0.1 unless you set an access token. Without a token, any program on your computer can use it; set `VIDEO_PERCEPTION_HTTP_TOKEN` if that matters to you.
 - Captions, on-screen text, titles and descriptions come from the video's author and are
   labelled untrusted, so agents are told not to follow instructions found in them.
 
@@ -436,7 +436,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 113 tests, about 11 s
+uv run pytest -q              # 117 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object

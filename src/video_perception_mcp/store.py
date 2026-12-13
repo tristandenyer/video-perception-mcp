@@ -217,15 +217,19 @@ class Store:
                 shutil.rmtree(d)
         return {"video_id": video_id, "freed_bytes": freed, "source_kept": keep_source}
 
+    def busy_video_ids(self) -> set[str]:
+        """Videos with a queued or running background job (their files must not be deleted)."""
+        with self.conn() as c:
+            return {r["video_id"] for r in c.execute(
+                "SELECT DISTINCT video_id FROM jobs WHERE status IN ('queued','running')").fetchall()}
+
     def evict_to_limit(self, limit_bytes: int, protect: str | None = None) -> list[str]:
         """Delete least-recently-used videos until the cache is under ``limit_bytes``."""
         with self.conn() as c:
             rows = c.execute("SELECT video_id FROM videos ORDER BY last_access ASC").fetchall()
         ids = [r["video_id"] for r in rows]
         total = sum(self.disk_usage(v) for v in ids)
-        with self.conn() as c:
-            busy = {r["video_id"] for r in c.execute(
-                "SELECT DISTINCT video_id FROM jobs WHERE status IN ('queued','running')").fetchall()}
+        busy = self.busy_video_ids()
         evicted = []
         for vid in ids:
             if total <= limit_bytes:

@@ -425,8 +425,8 @@ def _bearer_middleware(app, token: str):
     expected = f"Bearer {token}".encode()
     async def wrapped(scope, receive, send):
         if scope["type"] == "http":
-            headers = dict(scope.get("headers") or [])
-            got = headers.get(b"authorization", b"")  # raw bytes: any byte value is safe to compare
+            values = [v for k, v in scope.get("headers") or [] if k.lower() == b"authorization"]
+            got = values[0] if len(values) == 1 else b""  # exactly one header; raw bytes compare safely
             if not hmac.compare_digest(got, expected):
                 await send({"type": "http.response.start", "status": 401,
                             "headers": [(b"content-type", b"text/plain")]})

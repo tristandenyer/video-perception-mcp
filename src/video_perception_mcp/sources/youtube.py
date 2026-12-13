@@ -134,6 +134,12 @@ class YouTubeAdapter:
         files = [p for p in dest_dir.glob("source.*") if p.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}]
         if not files:
             raise SourceError("yt-dlp finished but produced no video file (it may exceed the size limit).")
+        total = sum(p.stat().st_size for p in dest_dir.glob("source.*"))
+        if total > settings.max_download_bytes:
+            for p in dest_dir.glob("source.*"):
+                p.unlink(missing_ok=True)
+            raise SourceError(f"Downloaded files total {total} bytes, above the {settings.max_download_bytes}-byte "
+                              "limit (VIDEO_PERCEPTION_MAX_DOWNLOAD_BYTES). They were deleted.")
         video_path = max(files, key=lambda p: p.stat().st_size)
 
         manual = set((info.get("subtitles") or {}).keys())

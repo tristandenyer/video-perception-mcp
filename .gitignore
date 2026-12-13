@@ -14,3 +14,8 @@ video-perception-mcp-out/
 
 # Personal agent instructions (not part of the project)
 CLAUDE.md
+
+# temporary files from test runs and tools
+pytest-of-*/
+uv-*.lock
+.ses

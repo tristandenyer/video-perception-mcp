@@ -9,6 +9,26 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
+Fixes from a final review before the repository went public.
+
+Fixed
+- Clearing the cache no longer deletes a video while a background job is using it. A single
+  video is refused with a message; "all videos" keeps busy ones and lists them.
+- `analyze_video` no longer returns a saved cloud answer while cloud analysis is turned off.
+- With a spending cap set, cloud calls run one at a time, so several parallel calls can no
+  longer all pass the budget check and overshoot it.
+- HTTP mode with a token rejects requests that carry more than one `Authorization` header.
+- YouTube downloads: yt-dlp's size limit applies to each stream separately, so the video and
+  audio together could exceed `VIDEO_PERCEPTION_MAX_DOWNLOAD_BYTES`. The total is now
+  checked after download, and the files are deleted if it is over.
+
+Documentation
+- SECURITY.md and README: in HTTP mode without a token, any program on the computer can call
+  every tool. SECURITY.md: for public YouTube videos, turning cloud on is the consent to send
+  the URL and question; no per-call flag is needed because no file is uploaded.
+
 ## [1.1.0] - 2026-12-12
 
 Fixes the two review items left open in 1.0.2. This is a minor version, not a patch,
@@ -91,6 +111,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.1.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.1.0
 [1.0.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.2
 [1.0.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.0.1

@@ -10,6 +10,7 @@ import hashlib
 import logging
 import math
 import re
+import contextlib
 import threading
 import time
 from collections import OrderedDict
@@ -108,6 +109,7 @@ class VideoService:
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
         self._pcm_cache: OrderedDict[str, tuple[np.ndarray, float]] = OrderedDict()
+        self._cloud_guard = threading.Lock()  # serialises budgeted cloud calls
         self._pcm_guard = threading.Lock()  # worker threads share the cache
 
     # ------------------------------------------------------------------ helpers
@@ -1331,6 +1333,15 @@ class VideoService:
         from .providers.gemini import GeminiProvider
 
         prov = GeminiProvider(self.settings)
+        ok, why = prov.available()
+        if not ok:  # checked before the cache, so cloud results are not served while cloud is off
+            raise ToolError(f"Not sent to any external service: {why}")
+        # With a budget, calls run one at a time so parallel calls cannot all pass the check.
+        with self._cloud_guard if self.settings.cloud_budget_usd is not None else contextlib.nullcontext():
+            return self._analyze_checked(meta, path, video_id, question, prov, start, end, fps, authorize_upload)
+
+    def _analyze_checked(self, meta, path, video_id, question, prov, start, end, fps,
+                         authorize_upload) -> ToolOutput:
         if self.settings.cloud_budget_usd is not None:
             if (self.settings.gemini_input_usd_per_mtok is None
                     or self.settings.gemini_output_usd_per_mtok is None):
@@ -1425,14 +1436,23 @@ class VideoService:
 
     def clear_cache(self, video_id: str | None = None, all_videos: bool = False,
                     keep_source: bool = False) -> ToolOutput:
+        busy = self.store.busy_video_ids()
         if all_videos:
             with self._pcm_guard:  # release memory-mapped audio before deleting files
                 self._pcm_cache.clear()
-            out = [self.store.delete_video(v["video_id"], keep_source) for v in self.store.list_videos()]
-            return ToolOutput({"deleted": out})
+            out = [self.store.delete_video(v["video_id"], keep_source) for v in self.store.list_videos()
+                   if v["video_id"] not in busy]
+            result: dict[str, Any] = {"deleted": out}
+            if busy:
+                result["skipped_busy"] = sorted(busy)
+                result["note"] = "Videos with a running background job were kept; clear them when the job finishes."
+            return ToolOutput(result)
         if not video_id:
             raise ToolError("Give video_id, or all_videos=true.")
         self._video(video_id) if self.store.get_video(validate_video_id(video_id)) else None
+        if video_id in busy:
+            raise ToolError("A background job is still running for this video. Check get_processing_status "
+                            "and clear the cache after it finishes. Nothing was deleted.")
         with self._pcm_guard:
             self._pcm_cache.pop(video_id, None)
         return ToolOutput({"deleted": [self.store.delete_video(video_id, keep_source)],
