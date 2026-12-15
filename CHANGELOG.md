@@ -9,6 +9,20 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+Added
+- Dropbox share links for single video files (`dropbox.com/scl/fi/...` and older
+  `dropbox.com/s/...` links). A file is downloaded only through Dropbox's own download
+  link, which Dropbox offers only when the owner allows downloads; the playback stream is
+  never used. Folders, password-protected links and direct `dropboxusercontent.com` links
+  are refused. Downloads are cached by Dropbox file id.
+
+Not added
+- OneDrive and SharePoint links. Their share pages are built in the browser and their
+  download links lead to a Microsoft sign-in, and this project never uses logins. Download
+  the recording and give the file instead.
+
 ## [1.5.0] - 2026-12-13
 
 Added
@@ -197,6 +211,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.6.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.6.0
 [1.5.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.5.0
 [1.4.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.4.0
 [1.3.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.3.0

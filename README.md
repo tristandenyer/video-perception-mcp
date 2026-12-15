@@ -20,7 +20,7 @@ ability to look at video: real frames at any timestamp, frame-by-frame stepping,
 motion, on-screen text, sound events, and a **descriptive transcript** that links "look right
 here" in the narration to what was on screen at that moment.
 
-Works with public YouTube videos, Loom and Google Drive share links, direct video links and
+Works with public YouTube videos, Loom, Google Drive and Dropbox share links, direct video links and
 local files (`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API needed.
 
 <p align="center">
@@ -74,7 +74,7 @@ This server gives the agent its own eyes on the video:
 flowchart LR
     user(["You"])
     agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
-    src["YouTube, Loom, Drive<br/>video URL<br/>local file"]
+    src["YouTube, Loom, Drive, Dropbox<br/>video URL<br/>local file"]
     gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
 
     user <-->|"question ⇄ answer<br/>with timestamps"| agent
@@ -128,7 +128,7 @@ about 30–50 ms; repeated requests are served from cache. More:
 
 | You want the agent to... | Tool |
 |---|---|
-| Open a YouTube, Loom or Google Drive link, a direct video URL or a local file | `inspect_video` |
+| Open a YouTube, Loom, Google Drive or Dropbox link, a direct video URL or a local file | `inspect_video` |
 | See the whole video in one image, with scenes and events to check | `get_video_overview` |
 | See the exact frame at a timestamp, cropped, or at original resolution | `get_frame` |
 | Step through a moment at 0.1–60 fps or every native frame | `get_frames` |
@@ -167,8 +167,8 @@ shown, on your own computer.
   unless you turn on cloud analysis.
 
 Works with recordings saved as files (Zoom local recordings, which are readable by default
-from `Documents/Zoom`; screen recordings), YouTube links, and Loom and Google Drive share
-links. [Meeting and recording products](docs/RECORDING_SOURCES.md) has short instructions for
+from `Documents/Zoom`; screen recordings), YouTube links, and Loom, Google Drive and Dropbox
+share links. [Meeting and recording products](docs/RECORDING_SOURCES.md) has short instructions for
 Zoom, Google Meet, Teams, Vimeo, Webex and others. It does not join
 live meetings or tell speakers apart.
 
@@ -449,6 +449,10 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 - Google Drive: single files shared as "Anyone with the link" whose owner lets viewers
   download. Only Drive's real download is used, so a file with downloading turned off is
   refused.
+- Dropbox: share links to single files whose owner allows downloads. Only Dropbox's real
+  download is used, never its playback stream, so a link with downloads turned off is
+  refused. Direct `dropboxusercontent.com` links, folders and password-protected links are
+  refused.
 - Nothing goes to Gemini unless you set `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and an API key.
   Uploading a local file also needs `authorize_upload=true` on the call, which the agent is
   told to ask you about first.
@@ -506,7 +510,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 147 tests, about 12 s
+uv run pytest -q              # 162 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
