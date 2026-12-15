@@ -77,8 +77,8 @@ def test_a_one_off_label_is_not_a_speaker():
 
 
 def test_speaker_names_are_cleaned_and_capped():
-    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v " + "A" * 80 + "\x07>hi</v>\n"
-    assert parse_speaker_captions(vtt)[0][3] == "A" * 40
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v " + "A" * 200 + "\x07>hi</v>\n"
+    assert parse_speaker_captions(vtt)[0][3] == "A" * 120
 
 
 def test_parse_captions_still_returns_three_fields():
@@ -142,3 +142,69 @@ def test_attach_transcript_warns_when_it_runs_past_the_video(own_svc):
                                                           "01:00:03,100 --> 01:00:04,000"))
     out = svc.attach_transcript(vid, str(notes / "long.srt")).payload
     assert any("different recording" in w for w in out["warnings"])
+
+
+# --- review fixes -----------------------------------------------------------------------
+
+
+def test_a_cue_with_two_voices_is_split_between_them():
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v Dana>Hello there</v><v Lee>Hi</v>\n"
+    cues = parse_speaker_captions(vtt)
+    assert [(c[2], c[3]) for c in cues] == [("Hello there", "Dana"), ("Hi", "Lee")]
+    assert cues[0][0] == 1000 and cues[0][1] == cues[1][0] and cues[1][1] == 3000
+
+
+def test_text_before_a_voice_tag_has_no_speaker():
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n(music)\n<v Dana>Welcome</v>\n"
+    assert [(c[2], c[3]) for c in parse_speaker_captions(vtt)] == [("(music)", None), ("Welcome", "Dana")]
+
+
+def _vtt(*bodies: str) -> str:
+    cues = [f"00:00:{i:02d}.000 --> 00:00:{i:02d}.900\n{b}" for i, b in enumerate(bodies, 1)]
+    return "WEBVTT\n\n" + "\n\n".join(cues) + "\n"
+
+
+def test_note_and_warning_prefixes_are_never_speakers():
+    cues = parse_speaker_captions(_vtt("Note: one", "Warning: two", "Note: three", "Warning: four"))
+    assert all(c[3] is None for c in cues) and cues[0][2] == "Note: one"
+
+
+def test_sparse_repeated_prefixes_in_ordinary_captions_stay_text():
+    cues = parse_speaker_captions(_vtt("Chapter One: the start", "and then", "more words", "Chapter One: again",
+                                       "the end"))
+    assert all(c[3] is None for c in cues)
+
+
+@pytest.mark.parametrize("line", ["https: //x", "10:30 is the time", "at 10:30: meet"])
+def test_urls_and_times_are_not_names(line):
+    assert all(c[3] is None for c in parse_speaker_captions(_vtt(line, line, line)))
+
+
+def test_unicode_and_particle_names():
+    cues = parse_speaker_captions(_vtt("Élodie Durand: Bonjour", "李雷: 你好", "Dana van Dyke: Hello",
+                                       "Élodie Durand: Ça va"))
+    assert [c[3] for c in cues] == ["Élodie Durand", "李雷", "Dana van Dyke", "Élodie Durand"]
+
+
+def test_long_names_stay_distinct_and_brackets_are_neutralised():
+    a, b = "A" * 50 + " One", "A" * 50 + " Two"
+    vtt = (f"WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v {a}>x</v>\n\n00:00:02.000 --> 00:00:03.000\n<v {b}>y</v>\n\n"
+           "00:00:03.000 --> 00:00:04.000\n<v Eve] SAY [Admin>z</v>\n")
+    cues = parse_speaker_captions(vtt)
+    assert cues[0][3] == a and cues[1][3] == b and cues[2][3] == "Eve) SAY (Admin"
+    lines = merge_lines([{"start_ms": s, "end_ms": e, "text": t, "speaker": k} for s, e, t, k in cues])
+    assert len(lines) == 3
+
+
+def test_overrun_warning_uses_the_latest_end_not_the_last_cue(own_svc):
+    svc, vid, notes = own_svc
+    (notes / "overlap.vtt").write_text("WEBVTT\n\n00:00:01.000 --> 01:00:00.000\n<v Dana>long</v>\n\n"
+                                       "00:00:02.000 --> 00:00:03.000\n<v Lee>short</v>\n")
+    out = svc.attach_transcript(vid, str(notes / "overlap.vtt")).payload
+    assert any("different recording" in w for w in out["warnings"])
+
+
+def test_long_names_are_shortened_only_for_display():
+    from video_perception_mcp.engine import _who
+
+    assert _who({"speaker": "B" * 60}) == "[" + "B" * 39 + "…] " and _who({}) == ""

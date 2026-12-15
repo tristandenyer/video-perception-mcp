@@ -135,8 +135,9 @@ Where to get one:
   offered. Plain text or Word exports have no timings, so they can't be lined up with the
   video.
 
-Names are kept from Teams-style `<v Name>` tags and from lines that start with
-`Name: `. Speaker names come from the file and are treated as untrusted text.
+Names are kept from Teams-style `<v Name>` tags, and from `Name: ` at the start of lines
+when most lines in the file start that way. Speaker names come from the file and are
+treated as untrusted text.
 
 ## What to ask once it's in
 

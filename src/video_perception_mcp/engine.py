@@ -1373,15 +1373,17 @@ class VideoService:
         speakers = list(dict.fromkeys(x["speaker"] for x in segs if x.get("speaker")))
         dur = int(meta.duration_s * 1000)
         warnings = []
-        if segs[-1]["end_ms"] > dur + 5000:
-            warnings.append(f"The transcript runs to {fmt_ts(segs[-1]['end_ms'])} but the video is "
+        last_end = max(x["end_ms"] for x in segs)
+        if last_end > dur + 5000:
+            warnings.append(f"The transcript runs to {fmt_ts(last_end)} but the video is "
                             f"{fmt_ts(dur)} long. It may belong to a different recording or start at a "
                             "different time.")
         if not speakers:
             warnings.append("No speaker names were found in the file, so lines are not labelled by speaker.")
         return ToolOutput({
             "video_id": video_id, "source": "attached_captions", "file": file.name, "segments": len(segs),
-            "speakers": speakers[:30], "first": fmt_ts(segs[0]["start_ms"]), "last": fmt_ts(segs[-1]["end_ms"]),
+            "speakers": speakers[:30], "first": fmt_ts(min(x["start_ms"] for x in segs)),
+            "last": fmt_ts(last_end),
             "warnings": warnings,
             "next_steps": ["get_descriptive_transcript to follow who said what next to what was on screen",
                            "get_transcript for the speech alone"],
@@ -1530,7 +1532,10 @@ class VideoService:
 
 def _who(line: dict) -> str:
     """'[Dana] ' when the captions name the speaker, else ''. Names are untrusted caption text."""
-    return f"[{line['speaker']}] " if line.get("speaker") else ""
+    name = line.get("speaker")
+    if not name:
+        return ""
+    return f"[{name if len(name) <= 40 else name[:39] + '…'}] "
 
 
 def _preferred_source(sources: list[str]) -> str:

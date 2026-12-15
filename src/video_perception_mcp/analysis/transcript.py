@@ -31,29 +31,58 @@ def _ts(s: str) -> int:
 
 
 VOICE = re.compile(r"<v(?:\.[\w.-]+)?\s+([^>]+)>", re.I)  # WebVTT voice tag: <v Dana> (Teams)
-# "Dana Smith: text" (Zoom, many notetakers). Names are short and start with a capital letter or
-# are a generic label such as "Speaker 1".
-LABEL = re.compile(r"^((?:Speaker|SPEAKER)[ _]?\d{1,3}|[A-Z][\w'’.-]*(?: [A-Z\(][\w'’.()-]*){0,3}):\s+(\S.*)$")
+_LETTER = r"[^\W\d_]"
+_WORD = rf"{_LETTER}[\w'’.-]*"
+_PARTICLE = r"(?:van|von|der|den|de|da|di|du|del|della|la|le|bin|ibn|al|el)"
+# "Dana Smith: text" (Zoom, many notetakers). A name is one to four words of letters (any
+# script), starting with a letter that is not lower-case ASCII, with lower-case particles
+# such as "van" allowed inside; or a generic label such as "Speaker 1".
+LABEL = re.compile(
+    rf"^((?:Speaker|SPEAKER)[ _]?\d{{1,3}}|(?![a-z]){_WORD}(?: (?:{_PARTICLE}|(?![a-z]){_WORD})){{0,3}}):\s+(\S.*)$")
 GENERIC = re.compile(r"^(?:Speaker|SPEAKER)[ _]?\d{1,3}$")
+# Common prefixes that are not names.
+NOT_NAMES = {"note", "notes", "warning", "error", "tip", "step", "example", "update", "important", "question",
+             "answer", "q", "a", "summary", "action", "action item", "todo", "re", "subject", "agenda",
+             "caution", "info", "fyi", "ps", "edit", "source", "link", "url", "time", "date"}
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
+MAX_NAME = 120  # names are kept whole (so long names stay distinct); outputs shorten them for display
 
 
 def _clean_speaker(name: str) -> str | None:
-    name = " ".join(_CTRL.sub(" ", html.unescape(name)).split())[:40].strip()
-    return name or None
+    """Untrusted name from the file: no control characters, no brackets (they frame names in output)."""
+    name = " ".join(_CTRL.sub(" ", html.unescape(name)).split()).replace("[", "(").replace("]", ")")
+    return name[:MAX_NAME].strip() or None
+
+
+def _voice_spans(body_lines: list[str]) -> list[tuple[str, str | None]]:
+    """Split a cue's text at WebVTT voice tags: [(text, speaker)]. Text before any tag has no speaker."""
+    joined = "\n".join(body_lines)
+    spans: list[tuple[str, str | None]] = []
+    pos, spk = 0, None
+    for m in VOICE.finditer(joined):
+        spans.append((joined[pos:m.start()], spk))
+        pos, spk = m.end(), _clean_speaker(m.group(1))
+    spans.append((joined[pos:], spk))
+    out = []
+    for txt, who in spans:
+        txt = re.sub(r"\s+", " ", TAG.sub("", html.unescape(txt))).strip()
+        if txt:
+            out.append((txt, who))
+    return out
 
 
 def parse_speaker_captions(text: str) -> list[tuple[int, int, str, str | None]]:
     """Parse WebVTT or SRT into (start_ms, end_ms, text, speaker).
 
-    Speaker names come from WebVTT voice tags (``<v Dana>``, used by Teams) or from a
-    "Name: text" prefix (used by Zoom and many notetakers). A prefix counts as a name when
-    the same name starts at least two cues, when it is a generic "Speaker 2", or when most
-    cues in the file start with one of two or more names. A one-off "Note: ..." stays text.
-    Markup and rolling duplicates are removed. Names are untrusted text from the file.
+    Speaker names come from WebVTT voice tags (``<v Dana>``, used by Teams); a cue with two
+    voices is split in two, sharing its time in proportion to the text. Names also come from
+    "Name: text" prefixes (used by Zoom and many notetakers), but only in files where most
+    cues (at least 3, and 60%) start with such a name; a generic "Speaker 2" always counts.
+    Common prefixes such as "Note:" or "Warning:" are never names. Markup and rolling
+    duplicates are removed. Names are untrusted text from the file.
     """
     raw: list[tuple[int, int, str, str | None]] = []
-    blocks = re.split(r"\r?\n\r?\n+", text.replace("\ufeff", ""))
+    blocks = re.split(r"\r?\n\r?\n+", text.replace("﻿", ""))
     for block in blocks:
         lines = [ln for ln in block.strip().splitlines() if ln.strip()]
         for idx, ln in enumerate(lines):
@@ -63,25 +92,25 @@ def parse_speaker_captions(text: str) -> list[tuple[int, int, str, str | None]]:
                     start, end = _ts(a), _ts(b)
                 except ValueError:
                     break
-                rest = "\n".join(lines[idx + 1:])
-                voice = VOICE.search(rest)
-                body = " ".join(TAG.sub("", html.unescape(x)).strip() for x in lines[idx + 1:])
-                body = re.sub(r"\s+", " ", body).strip()
-                if body:
-                    raw.append((start, end, body, _clean_speaker(voice.group(1)) if voice else None))
+                spans = _voice_spans(lines[idx + 1:])
+                total = sum(len(t) for t, _ in spans) or 1
+                t0 = start
+                for i, (txt, who) in enumerate(spans):
+                    t1 = end if i == len(spans) - 1 else t0 + (end - start) * len(txt) // total
+                    raw.append((t0, t1, txt, who))
+                    t0 = t1
                 break
-    # "Name: text" labels, kept only for names that start two or more cues.
-    counts: dict[str, int] = {}
-    for _, _, body, spk in raw:
+
+    def label(body: str, spk: str | None):
         m = None if spk else LABEL.match(body)
-        if m:
-            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
-    # Most cues labelled by two or more names: a speaker-labelled file, so every label counts.
-    labelled_file = len(counts) >= 2 and sum(counts.values()) * 2 >= len(raw)
+        return m if m and m.group(1).lower() not in NOT_NAMES else None
+
+    labelled = [label(body, spk) for _, _, body, spk in raw]
+    n = sum(1 for m in labelled if m)
+    speaker_file = n >= 3 and n * 5 >= len(raw) * 3
     cues: list[tuple[int, int, str, str | None]] = []
-    for start, end, body, spk in raw:
-        m = None if spk else LABEL.match(body)
-        if m and (labelled_file or counts[m.group(1)] >= 2 or GENERIC.match(m.group(1))):
+    for (start, end, body, spk), m in zip(raw, labelled):
+        if m and (speaker_file or GENERIC.match(m.group(1))):
             spk, body = _clean_speaker(m.group(1)), m.group(2).strip()
         cues.append((start, end, body, spk))
     # YouTube automatic captions repeat the previous line in the next cue ("rolling" captions).
