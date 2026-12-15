@@ -19,7 +19,7 @@ are used.
 | [Google Drive and Google Meet](#google-drive-and-google-meet) | Yes | Share as "Anyone with the link", with downloading allowed, and paste the link. |
 | [Dropbox](#dropbox) | Yes | Paste the file's share link. Downloads must be allowed. |
 | [Zoom](#zoom) | No | Local recordings work automatically. Download cloud recordings first. |
-| [Microsoft Teams](#microsoft-teams) | No | Download the recording from OneDrive or SharePoint. OneDrive links need a sign-in, so they are not supported. |
+| [Microsoft Teams](#microsoft-teams) | No | Download the recording from OneDrive or SharePoint. OneDrive and SharePoint links are not supported yet. |
 | [Vimeo](#vimeo) | No | Use Vimeo's Download button, then give the file. |
 | [Webex](#webex) | No | Download the recording from your Webex site. |
 | [Wistia, Vidyard](#wistia-and-vidyard) | No | Download from your account, then give the file. |

@@ -41,9 +41,14 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 - **Dropbox download permission**: only the original file is used, which yt-dlp offers only
   when the share page says anyone with the link may download it. yt-dlp's stock Dropbox
   extractor also offers the playback stream; this project removes it. Direct
-  `dropboxusercontent.com` links skip the share page, so they are refused. The behaviour
+  `dropboxusercontent.com` links skip the share page, so they are refused, and the direct-URL
+  downloader refuses any redirect to a Dropbox host. The behaviour
   with downloads turned off has not been tested against a live link yet, because that
   setting needs a paid Dropbox plan.
+- **Cached remote videos**: once a YouTube, Loom, Drive or Dropbox video is downloaded, later
+  requests with the same link are served from the local cache without asking the platform
+  again, so a link the owner has since revoked still works on this computer until the cache
+  entry is cleared or expires.
 - **Loom download permission**: Loom links are fetched only when Loom reports that the owner
   allows downloads (`download_enabled`). yt-dlp's stock Loom extractor ignores that setting,
   so this project wraps it and checks first; if Loom changes how it reports the setting,

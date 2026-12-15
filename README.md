@@ -510,7 +510,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 162 tests, about 12 s
+uv run pytest -q              # 170 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object

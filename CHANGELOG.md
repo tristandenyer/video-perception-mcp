@@ -16,12 +16,13 @@ Added
   `dropbox.com/s/...` links). A file is downloaded only through Dropbox's own download
   link, which Dropbox offers only when the owner allows downloads; the playback stream is
   never used. Folders, password-protected links and direct `dropboxusercontent.com` links
-  are refused. Downloads are cached by Dropbox file id.
+  are refused, and so are plain video URLs that redirect to Dropbox. Downloads are cached by
+  Dropbox file id and access key.
 
 Not added
-- OneDrive and SharePoint links. Their share pages are built in the browser and their
-  download links lead to a Microsoft sign-in, and this project never uses logins. Download
-  the recording and give the file instead.
+- OneDrive and SharePoint links. For the public OneDrive link we tested, the share page is
+  built in the browser and the download link led to a Microsoft sign-in, and this project
+  never uses logins. Download the recording and give the file instead.
 
 ## [1.5.0] - 2026-12-13
 
