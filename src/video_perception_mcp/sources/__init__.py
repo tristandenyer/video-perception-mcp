@@ -19,7 +19,7 @@ from ..config import Settings
 @dataclass
 class ResolvedSource:
     video_id: str
-    kind: str  # local_file | http_file | youtube | loom | google_drive
+    kind: str  # local_file | http_file | youtube | loom | google_drive | dropbox
     ref: str  # what we show to agents (URL or file name)
     path: Path  # local file to decode
     owns_file: bool  # True if the file lives in our cache and may be deleted
@@ -49,9 +49,11 @@ def content_hash(path: Path, prefix: str) -> str:
 
 def get_adapters() -> list[SourceAdapter]:
     from .http_file import HttpFileAdapter
+    from .dropbox import DropboxAdapter
     from .gdrive import GoogleDriveAdapter
     from .local import LocalFileAdapter
     from .loom import LoomAdapter
     from .youtube import YouTubeAdapter
 
-    return [YouTubeAdapter(), LoomAdapter(), GoogleDriveAdapter(), HttpFileAdapter(), LocalFileAdapter()]
+    return [YouTubeAdapter(), LoomAdapter(), GoogleDriveAdapter(), DropboxAdapter(),
+            HttpFileAdapter(), LocalFileAdapter()]

@@ -100,8 +100,15 @@ def _open(url: str, ips: list[str], timeout: float) -> tuple[http.client.HTTPCon
 
 def download(url: str, dest: Path, settings: Settings, max_redirects: int = 5) -> str:
     """Stream ``url`` to ``dest``. Each hop is resolved once, checked, and connected to by address."""
+    from .dropbox import is_dropbox_host  # local import: dropbox imports this package
+
     current = url
     for _ in range(max_redirects + 1):
+        if is_dropbox_host(urlparse(current).hostname or ""):
+            # Dropbox links must go through the Dropbox adapter, which checks the owner's
+            # download setting. A plain URL that redirects there would skip that check.
+            raise SourceError("This URL leads to Dropbox. Paste the file's Dropbox share link "
+                              "(dropbox.com/scl/fi/...) instead.")
         ips = checked_addresses(current, settings.allow_private_network_urls)
         conn, resp = _open(current, ips, settings.network_timeout_s)
         try:

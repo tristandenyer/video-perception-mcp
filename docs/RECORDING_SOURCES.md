@@ -3,7 +3,7 @@
 How to give your agent a recording from the tools people use every day. There are two
 ways in:
 
-- **Paste a link.** Works for YouTube, Loom and Google Drive.
+- **Paste a link.** Works for YouTube, Loom, Google Drive and Dropbox.
 - **Give a file.** Works for everything else: download the recording, then give the agent
   its path. Files are readable from Movies, Videos, Downloads, Desktop and Documents/Zoom by
   default. To use another folder, add it to `VIDEO_PERCEPTION_ALLOWED_ROOTS`.
@@ -17,8 +17,9 @@ are used.
 | [YouTube](#youtube) | Yes | Paste the video link. |
 | [Loom](#loom) | Yes | Paste the share link. The owner must allow downloads. |
 | [Google Drive and Google Meet](#google-drive-and-google-meet) | Yes | Share as "Anyone with the link", with downloading allowed, and paste the link. |
+| [Dropbox](#dropbox) | Yes | Paste the file's share link. Downloads must be allowed. |
 | [Zoom](#zoom) | No | Local recordings work automatically. Download cloud recordings first. |
-| [Microsoft Teams](#microsoft-teams) | No | Download the recording from OneDrive or SharePoint. |
+| [Microsoft Teams](#microsoft-teams) | No | Download the recording from OneDrive or SharePoint. OneDrive and SharePoint links are not supported yet. |
 | [Vimeo](#vimeo) | No | Use Vimeo's Download button, then give the file. |
 | [Webex](#webex) | No | Download the recording from your Webex site. |
 | [Wistia, Vidyard](#wistia-and-vidyard) | No | Download from your account, then give the file. |
@@ -51,6 +52,17 @@ Recordings**. To use one, or any other video in Drive:
 
 Some company accounts don't allow sharing outside the company. In that case, download the
 file from Drive and give the agent its path. Folders are not supported, only single files.
+
+## Dropbox
+
+1. In Dropbox, open **Share** on the video file and copy the link
+   (`dropbox.com/scl/fi/…?rlkey=…`). Keep the whole link, including `rlkey`.
+2. Make sure downloads are allowed on the link. On paid plans the owner can turn them off,
+   and the server then refuses the link.
+3. Paste the link.
+
+Only the original file is downloaded, never Dropbox's playback stream. Folders,
+password-protected links and direct `dropboxusercontent.com` links are not supported.
 
 ## Zoom
 
