@@ -1535,7 +1535,9 @@ def _who(line: dict) -> str:
     name = line.get("speaker")
     if not name:
         return ""
-    return f"[{name if len(name) <= 40 else name[:39] + '…'}] "
+    if len(name) > 40:  # keep a digest so two long names that start alike still look different
+        name = name[:30] + "…" + hashlib.sha1(name.encode()).hexdigest()[:6]
+    return f"[{name}] "
 
 
 def _preferred_source(sources: list[str]) -> str:

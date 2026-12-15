@@ -78,7 +78,15 @@ def test_a_one_off_label_is_not_a_speaker():
 
 def test_speaker_names_are_cleaned_and_capped():
     vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v " + "A" * 200 + "\x07>hi</v>\n"
-    assert parse_speaker_captions(vtt)[0][3] == "A" * 120
+    name = parse_speaker_captions(vtt)[0][3]
+    assert len(name) == 120 and name.startswith("A" * 111 + "…")
+
+
+def test_very_long_names_sharing_a_prefix_stay_distinct():
+    a, b = "Z" * 150 + " One", "Z" * 150 + " Two"
+    vtt = f"WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v {a}>x</v>\n\n00:00:02.000 --> 00:00:03.000\n<v {b}>y</v>\n"
+    n1, n2 = (c[3] for c in parse_speaker_captions(vtt))
+    assert n1 != n2
 
 
 def test_parse_captions_still_returns_three_fields():
@@ -151,7 +159,12 @@ def test_a_cue_with_two_voices_is_split_between_them():
     vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v Dana>Hello there</v><v Lee>Hi</v>\n"
     cues = parse_speaker_captions(vtt)
     assert [(c[2], c[3]) for c in cues] == [("Hello there", "Dana"), ("Hi", "Lee")]
-    assert cues[0][0] == 1000 and cues[0][1] == cues[1][0] and cues[1][1] == 3000
+    assert [(c[0], c[1]) for c in cues] == [(1000, 3000), (1000, 3000)]  # no invented split time
+
+
+def test_a_short_reply_in_a_shared_cue_is_kept():
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v Dana>" + "x" * 99 + "</v><v Lee>k</v>\n"
+    assert [c[3] for c in parse_speaker_captions(vtt)] == ["Dana", "Lee"]
 
 
 def test_text_before_a_voice_tag_has_no_speaker():
@@ -181,9 +194,10 @@ def test_urls_and_times_are_not_names(line):
 
 
 def test_unicode_and_particle_names():
-    cues = parse_speaker_captions(_vtt("Élodie Durand: Bonjour", "李雷: 你好", "Dana van Dyke: Hello",
-                                       "Élodie Durand: Ça va"))
-    assert [c[3] for c in cues] == ["Élodie Durand", "李雷", "Dana van Dyke", "Élodie Durand"]
+    decomposed = "E\u0301lodie Durand"  # accent as a separate combining mark
+    cues = parse_speaker_captions(_vtt(f"{decomposed}: Bonjour", "李雷: 你好", "Dana van Dyke: Hello",
+                                       "प्रिया शर्मा: नमस्ते", "Élodie Durand: Ça va"))
+    assert [c[3] for c in cues] == ["Élodie Durand", "李雷", "Dana van Dyke", "प्रिया शर्मा", "Élodie Durand"]
 
 
 def test_long_names_stay_distinct_and_brackets_are_neutralised():
@@ -207,4 +221,5 @@ def test_overrun_warning_uses_the_latest_end_not_the_last_cue(own_svc):
 def test_long_names_are_shortened_only_for_display():
     from video_perception_mcp.engine import _who
 
-    assert _who({"speaker": "B" * 60}) == "[" + "B" * 39 + "…] " and _who({}) == ""
+    a, b = _who({"speaker": "B" * 60 + "1"}), _who({"speaker": "B" * 60 + "2"})
+    assert a != b and a.startswith("[" + "B" * 30 + "…") and len(a) < 45 and _who({}) == ""

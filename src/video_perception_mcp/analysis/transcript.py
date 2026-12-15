@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import html
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,7 @@ def _ts(s: str) -> int:
 
 VOICE = re.compile(r"<v(?:\.[\w.-]+)?\s+([^>]+)>", re.I)  # WebVTT voice tag: <v Dana> (Teams)
 _LETTER = r"[^\W\d_]"
-_WORD = rf"{_LETTER}[\w'’.-]*"
+_WORD = rf"{_LETTER}[^\s:,;!?\"<>\[\]]*"  # then letters, accents, marks, ' . -
 _PARTICLE = r"(?:van|von|der|den|de|da|di|du|del|della|la|le|bin|ibn|al|el)"
 # "Dana Smith: text" (Zoom, many notetakers). A name is one to four words of letters (any
 # script), starting with a letter that is not lower-case ASCII, with lower-case particles
@@ -45,13 +46,15 @@ NOT_NAMES = {"note", "notes", "warning", "error", "tip", "step", "example", "upd
              "answer", "q", "a", "summary", "action", "action item", "todo", "re", "subject", "agenda",
              "caution", "info", "fyi", "ps", "edit", "source", "link", "url", "time", "date"}
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
-MAX_NAME = 120  # names are kept whole (so long names stay distinct); outputs shorten them for display
+MAX_NAME = 120  # longer names are shortened with a digest of the full name, so they stay distinct
 
 
 def _clean_speaker(name: str) -> str | None:
     """Untrusted name from the file: no control characters, no brackets (they frame names in output)."""
     name = " ".join(_CTRL.sub(" ", html.unescape(name)).split()).replace("[", "(").replace("]", ")")
-    return name[:MAX_NAME].strip() or None
+    if len(name) > MAX_NAME:
+        name = name[:MAX_NAME - 9] + "…" + hashlib.sha1(name.encode()).hexdigest()[:8]
+    return name or None
 
 
 def _voice_spans(body_lines: list[str]) -> list[tuple[str, str | None]]:
@@ -75,14 +78,15 @@ def parse_speaker_captions(text: str) -> list[tuple[int, int, str, str | None]]:
     """Parse WebVTT or SRT into (start_ms, end_ms, text, speaker).
 
     Speaker names come from WebVTT voice tags (``<v Dana>``, used by Teams); a cue with two
-    voices is split in two, sharing its time in proportion to the text. Names also come from
+    voices becomes two lines with the cue's time range. Names also come from
     "Name: text" prefixes (used by Zoom and many notetakers), but only in files where most
     cues (at least 3, and 60%) start with such a name; a generic "Speaker 2" always counts.
     Common prefixes such as "Note:" or "Warning:" are never names. Markup and rolling
     duplicates are removed. Names are untrusted text from the file.
     """
     raw: list[tuple[int, int, str, str | None]] = []
-    blocks = re.split(r"\r?\n\r?\n+", text.replace("﻿", ""))
+    text = unicodedata.normalize("NFC", text.replace("\ufeff", ""))
+    blocks = re.split(r"\r?\n\r?\n+", text)
     for block in blocks:
         lines = [ln for ln in block.strip().splitlines() if ln.strip()]
         for idx, ln in enumerate(lines):
@@ -92,13 +96,10 @@ def parse_speaker_captions(text: str) -> list[tuple[int, int, str, str | None]]:
                     start, end = _ts(a), _ts(b)
                 except ValueError:
                     break
-                spans = _voice_spans(lines[idx + 1:])
-                total = sum(len(t) for t, _ in spans) or 1
-                t0 = start
-                for i, (txt, who) in enumerate(spans):
-                    t1 = end if i == len(spans) - 1 else t0 + (end - start) * len(txt) // total
-                    raw.append((t0, t1, txt, who))
-                    t0 = t1
+                # Each voice keeps the cue's own time range: the file does not say when within
+                # the cue each person spoke, so no split time is invented.
+                for txt, who in _voice_spans(lines[idx + 1:]):
+                    raw.append((start, end, txt, who))
                 break
 
     def label(body: str, spk: str | None):

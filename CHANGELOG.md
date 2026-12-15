@@ -15,8 +15,8 @@ Added
 - Speaker names from caption and transcript files. WebVTT voice tags (`<v Dana>`, used by
   Teams) and "Name: text" lines (used by Zoom and many notetakers) are kept as the speaker
   of each line. `get_transcript` shows `[Dana] ...`, `get_descriptive_transcript` shows
-  `SAY [Dana] ...`, and JSON output has a `speaker` field. A cue with two voices is split
-  between them, and a merged line never mixes two speakers. "Name:" prefixes count only in
+  `SAY [Dana] ...`, and JSON output has a `speaker` field. A cue with two voices becomes
+  two lines with the cue's own time range, and a merged line never mixes two speakers. "Name:" prefixes count only in
   files where most lines start with a name (at least 3 lines and 60%), or when the label is
   a generic "Speaker 2"; prefixes such as "Note:" or "Warning:" never count. Names in any
   script work, including ones with particles such as "van".
