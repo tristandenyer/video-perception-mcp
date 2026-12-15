@@ -320,7 +320,8 @@ def merge_lines(segments: list[dict], max_ms: int = 20000, min_chars: int = 40,
 
     A line ends at sentence punctuation (once it has ``min_chars``), after ``max_ms``, or just
     before any time in ``breaks`` (so a screen change lands between lines, not inside one), or at a
-    pause in speech longer than ``pause_ms``.
+    pause in speech longer than ``pause_ms``, or when the speaker changes. A line keeps the
+    segment's ``speaker`` when the captions name one.
     """
     lines: list[dict] = []
     cur: dict | None = None
@@ -336,11 +337,14 @@ def merge_lines(segments: list[dict], max_ms: int = 20000, min_chars: int = 40,
                 lines.append(cur)
                 cur = None
             bi += 1
-        if cur is not None and s - cur["end_ms"] > pause_ms:
+        spk = seg.get("speaker")
+        if cur is not None and (s - cur["end_ms"] > pause_ms or cur.get("speaker") != spk):
             lines.append(cur)
             cur = None
         if cur is None:
             cur = {"start_ms": s, "end_ms": int(seg["end_ms"]), "text": text}
+            if spk:
+                cur["speaker"] = spk
         else:
             cur["text"] += " " + text
             cur["end_ms"] = int(seg["end_ms"])

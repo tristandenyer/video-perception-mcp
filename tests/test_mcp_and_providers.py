@@ -21,7 +21,7 @@ EXPECTED_TOOLS = {
     "inspect_video", "get_video_overview", "get_frame", "get_frames", "get_contact_sheet", "get_transcript",
     "transcribe_audio", "detect_scenes", "detect_motion", "get_audio_events", "inspect_segment",
     "read_screen_text", "compare_frames", "track_object", "search_video", "record_observation", "analyze_video",
-    "get_processing_status", "list_cached_videos", "clear_video_cache",
+    "get_processing_status", "list_cached_videos", "clear_video_cache", "attach_transcript",
 }
 
 

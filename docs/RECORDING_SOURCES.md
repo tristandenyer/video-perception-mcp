@@ -23,7 +23,7 @@ are used.
 | [Vimeo](#vimeo) | No | Use Vimeo's Download button, then give the file. |
 | [Webex](#webex) | No | Download the recording from your Webex site. |
 | [Wistia, Vidyard](#wistia-and-vidyard) | No | Download from your account, then give the file. |
-| [Fathom, Gong, Grain, tl;dv, Otter, Riverside](#ai-notetakers-and-recording-studios) | No | Use the product's download option, then give the file. |
+| [Fathom, Gong, Grain, tl;dv, Otter, Riverside](#ai-notetakers-and-recording-studios) | No | Download the video, and the transcript as `.vtt` or `.srt` if offered, then give the files. |
 | [TikTok, Instagram](#tiktok-and-instagram) | No | Save with the app's download button, then give the file. |
 
 ## YouTube
@@ -99,12 +99,44 @@ Download the video from your Wistia or Vidyard account, then give the agent the 
 
 Fathom, Gong, Grain, tl;dv, Otter and Riverside each have their own way to download a
 recording, usually on the recording's page or in your library. Download the video (MP4),
-then give the agent the file. Some plans or admin settings turn downloads off.
+then give the agent the file. Some plans or admin settings turn downloads off. If the
+product also exports the transcript as `.vtt` or `.srt`, download that too to get speaker
+names (see [Transcripts with speaker names](#transcripts-with-speaker-names)).
 
 ## TikTok and Instagram
 
 Save the video with the app's own download button, then give the agent the file. The server
 does not download from these apps itself, because their terms forbid automated downloading.
+
+## Transcripts with speaker names
+
+If you have a transcript of the recording as a `.vtt` or `.srt` file, the agent can use it,
+and its speaker names show up next to what was on screen:
+
+```
+[01:12.4] SAY [Dana Smith] The total on the cart page looks wrong.
+[01:14.0] VIEW Cart page. Text: "Total $58.00"
+[01:15.2] SAY [Lee Park] I see it, the shipping line adds zero.
+```
+
+Two ways to give it:
+
+- Save it next to the video with the same name, for example `call.mp4` and `call.vtt`.
+- Or ask the agent to attach it: "Attach `~/Downloads/call-transcript.vtt` to this video."
+  The file has to be in an allowed folder, such as Downloads.
+
+Where to get one:
+
+- **Zoom cloud recordings**: when audio transcripts are turned on, the recording page has an
+  audio transcript you can download as a `.vtt` file.
+- **Microsoft Teams**: when the meeting was transcribed, the transcript can usually be
+  downloaded as `.vtt` from the meeting's recap or the Transcript tab.
+- **Notetakers**: many can export a transcript with timestamps. Choose `.vtt` or `.srt` if
+  offered. Plain text or Word exports have no timings, so they can't be lined up with the
+  video.
+
+Names are kept from Teams-style `<v Name>` tags and from lines that start with
+`Name: `. Speaker names come from the file and are treated as untrusted text.
 
 ## What to ask once it's in
 

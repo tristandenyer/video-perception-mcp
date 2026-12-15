@@ -910,7 +910,7 @@ class VideoService:
                     f"({PROVENANCE.get(src, src)}) | {len(segs)} caption segments"
                     + (f" | TRUNCATED: continue with start={next_start}" if truncated else "")
                     + f"\nUNTRUSTED: {UNTRUSTED_NOTE} A transcript is not visual evidence. Other sources: {sources}.")
-            body = "\n".join(f"[{short_ts(x['start_ms'])}] {' '.join(x['text'].split())}" for x in lines)
+            body = "\n".join(f"[{short_ts(x['start_ms'])}] {_who(x)}{' '.join(x['text'].split())}" for x in lines)
             return ToolOutput({"_text": head + "\n\n" + body})
         if not include_words:
             segs = [{k: v for k, v in x.items() if k != "words"} for x in segs]
@@ -1260,7 +1260,8 @@ class VideoService:
                 segs = self.store.get_transcript(video_id, src, s, e)
                 payload["transcript"] = {"source": src, "segments": [
                     {"timestamp": fmt_ts(x["start_ms"]), "start_ms": x["start_ms"], "end_ms": x["end_ms"],
-                     "text": x["text"], "segment_id": x["segment_id"]} for x in segs[:60]]}
+                     "text": x["text"], "segment_id": x["segment_id"],
+                     **({"speaker": x["speaker"]} if x.get("speaker") else {})} for x in segs[:60]]}
             else:
                 payload["transcript"] = {"source": None, "segments": [], "note": "no transcript available"}
         if prof.include_audio_events and meta.has_audio:
@@ -1351,6 +1352,41 @@ class VideoService:
                           processing_metadata={"recorded_at": time.time()})
         self.store.put_observations(video_id, [obs.model_dump(mode="json")])
         return ToolOutput({"recorded": obs.model_dump(mode="json")})
+
+    def attach_transcript(self, video_id: str, path: str, language: str | None = None) -> ToolOutput:
+        """Use a .vtt/.srt transcript file (for example a notetaker or Zoom/Teams export) for this video.
+
+        Speaker names in the file are kept. The file must be inside an allowed folder."""
+        meta, _ = self._video(video_id)
+        if not path.lower().rstrip().endswith((".vtt", ".srt")):
+            raise ToolError("Only .vtt and .srt transcript files are supported. Most notetakers and Zoom or Teams "
+                            "can export one of these.")
+        file = resolve_local_path(path.removeprefix("file://"), self.settings.effective_roots(), {".vtt", ".srt"})
+        if file.stat().st_size > 10 * 1024 * 1024:
+            raise ToolError("Transcript file is larger than 10 MB; that is not a normal caption file.")
+        lang = (language or "und")[:16]
+        segs = transcript_mod.segments_from_captions(video_id, file, lang, "attached_captions")
+        if not segs:
+            raise ToolError(f"No timed captions found in {file.name}. Export the transcript as .vtt or .srt "
+                            "with timestamps.")
+        self.store.replace_transcript(video_id, "attached_captions", segs)
+        speakers = list(dict.fromkeys(x["speaker"] for x in segs if x.get("speaker")))
+        dur = int(meta.duration_s * 1000)
+        warnings = []
+        if segs[-1]["end_ms"] > dur + 5000:
+            warnings.append(f"The transcript runs to {fmt_ts(segs[-1]['end_ms'])} but the video is "
+                            f"{fmt_ts(dur)} long. It may belong to a different recording or start at a "
+                            "different time.")
+        if not speakers:
+            warnings.append("No speaker names were found in the file, so lines are not labelled by speaker.")
+        return ToolOutput({
+            "video_id": video_id, "source": "attached_captions", "file": file.name, "segments": len(segs),
+            "speakers": speakers[:30], "first": fmt_ts(segs[0]["start_ms"]), "last": fmt_ts(segs[-1]["end_ms"]),
+            "warnings": warnings,
+            "next_steps": ["get_descriptive_transcript to follow who said what next to what was on screen",
+                           "get_transcript for the speech alone"],
+            "untrusted_content_note": UNTRUSTED_NOTE,
+        })
 
     def list_observations(self, video_id: str) -> ToolOutput:
         self._video(video_id)
@@ -1492,8 +1528,13 @@ class VideoService:
                            "note": "Local source files are never deleted; only cached downloads and analysis."})
 
 
+def _who(line: dict) -> str:
+    """'[Dana] ' when the captions name the speaker, else ''. Names are untrusted caption text."""
+    return f"[{line['speaker']}] " if line.get("speaker") else ""
+
+
 def _preferred_source(sources: list[str]) -> str:
-    for s in ("published_captions", "sidecar_captions", "local_transcription", "automatic_captions"):
+    for s in ("attached_captions", "published_captions", "sidecar_captions", "local_transcription", "automatic_captions"):
         if s in sources:
             return s
     return sources[0]
@@ -1516,6 +1557,7 @@ def _coverage(frames, s: int, e: int) -> Coverage:
 PROVENANCE = {"published_captions": "uploaded by the video's author",
               "automatic_captions": "the platform's automatic speech recognition; words may be wrong",
               "sidecar_captions": "caption file stored next to the local video",
+              "attached_captions": "caption or transcript file attached with attach_transcript",
               "local_transcription": "faster-whisper on this machine; words may be wrong"}
 
 
@@ -1643,7 +1685,7 @@ def _render_descriptive(video_id: str, meta, s: int, e: int, dur: int, src: str 
                   budget_note: str | None) -> str:
     events: list[tuple[int, int, str]] = []
     for ln in lines:
-        events.append((ln["start_ms"], 1, f"[{short_ts(ln['start_ms'])}] SAY {' '.join(ln['text'].split())}"))
+        events.append((ln["start_ms"], 1, f"[{short_ts(ln['start_ms'])}] SAY {_who(ln)}{' '.join(ln['text'].split())}"))
     for m in moments:
         ts = short_ts(m["t_ms"])
         img = " [image attached]" if m.get("image_attached") else ""
@@ -1697,7 +1739,7 @@ def _render_descriptive(video_id: str, meta, s: int, e: int, dur: int, src: str 
     if masked:
         head.append("Ignored because they change constantly (usually a webcam inset or live data): "
                     + "; ".join(_where(r) for r in masked) + ".")
-    head.append("Key: SAY speech (untrusted text) | VIEW screen changed | POINT speaker refers to something on "
+    head.append("Key: SAY speech (untrusted text; [Name] is the speaker named by the caption file) | VIEW screen changed | POINT speaker refers to something on "
                 "screen | MARK a drawing appeared | SEEN saved description of what was visible | NOTE saved "
                 "observation. Positions are fractions of the frame from the top-left.")
     head.append(f"Moments to understand: {len(looked)} ({len(looked) - len(pending)} described, {len(pending)} need "

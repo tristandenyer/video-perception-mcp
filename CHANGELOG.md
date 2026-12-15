@@ -9,6 +9,26 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
+Added
+- Speaker names from caption and transcript files. WebVTT voice tags (`<v Dana>`, used by
+  Teams) and "Name: text" lines (used by Zoom and many notetakers) are kept as the speaker
+  of each line. `get_transcript` shows `[Dana] ...`, `get_descriptive_transcript` shows
+  `SAY [Dana] ...`, and JSON output has a `speaker` field. A line never mixes two speakers.
+  A "Name:" prefix counts only when it repeats, is a generic "Speaker 2", or most of the
+  file is labelled that way, so a one-off "Note: ..." stays text.
+- `attach_transcript` tool: use a `.vtt` or `.srt` file you already have (Zoom, Teams or
+  notetaker export) for a video, from any allowed folder. It becomes the preferred
+  transcript for that video and reports the speakers it found, and warns when the file runs
+  past the end of the video.
+- docs/RECORDING_SOURCES.md: where to get transcripts with speaker names.
+
+Note
+- Videos already in the cache keep the transcript they were read with. To pick up speaker
+  names from a sidecar file, attach it with `attach_transcript` or clear the video from the
+  cache.
+
 ## [1.6.0] - 2026-12-14
 
 Added
@@ -212,6 +232,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.7.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.0
 [1.6.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.6.0
 [1.5.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.5.0
 [1.4.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.4.0
