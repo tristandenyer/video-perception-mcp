@@ -31,7 +31,7 @@ def _ts(s: str) -> int:
     return ((int(h or 0) * 60 + int(mi)) * 60 + int(se)) * 1000 + int(ms)
 
 
-VOICE = re.compile(r"<v(?:\.[\w.-]+)?\s+([^>]+)>", re.I)  # WebVTT voice tag: <v Dana> (Teams)
+VOICE = re.compile(r"<v(?:\.[\w.-]+)?\s+([^>]+)>|</v\s*>", re.I)  # WebVTT voice tags: <v Dana>...</v> (Teams)
 _LETTER = r"[^\W\d_]"
 _WORD = rf"{_LETTER}[^\s:,;!?\"<>\[\]]*"  # then letters, accents, marks, ' . -
 _PARTICLE = r"(?:van|von|der|den|de|da|di|du|del|della|la|le|bin|ibn|al|el)"
@@ -64,7 +64,7 @@ def _voice_spans(body_lines: list[str]) -> list[tuple[str, str | None]]:
     pos, spk = 0, None
     for m in VOICE.finditer(joined):
         spans.append((joined[pos:m.start()], spk))
-        pos, spk = m.end(), _clean_speaker(m.group(1))
+        pos, spk = m.end(), (_clean_speaker(m.group(1)) if m.group(1) else None)  # </v> ends the voice
     spans.append((joined[pos:], spk))
     out = []
     for txt, who in spans:
@@ -138,13 +138,21 @@ def parse_captions(text: str) -> list[tuple[int, int, str]]:
 
 def segments_from_captions(video_id: str, path: Path, lang: str, provenance: str) -> list[dict[str, Any]]:
     cues = parse_speaker_captions(path.read_text(encoding="utf-8", errors="replace"))
-    return [_segment(video_id, provenance, s, e, txt, lang, None, speaker=spk) for s, e, txt, spk in cues]
+    segs = [_segment(video_id, provenance, s, e, txt, lang, None, speaker=spk) for s, e, txt, spk in cues]
+    seen: dict[str, int] = {}
+    for seg in segs:  # identical start, text and speaker: keep both lines with distinct ids
+        n = seen.get(seg["segment_id"], 0)
+        seen[seg["segment_id"]] = n + 1
+        if n:
+            seg["segment_id"] += f"_{n}"
+    return segs
 
 
 def _segment(video_id: str, source: str, start: int, end: int, text: str, lang: str | None, model: str | None,
              words: list | None = None, avg_logprob: float | None = None,
              speaker: str | None = None) -> dict[str, Any]:
-    sid = hashlib.sha1(f"{video_id}|{source}|{start}|{text}".encode()).hexdigest()[:12]
+    key = f"{video_id}|{source}|{start}|{text}" + (f"|{speaker}" if speaker else "")  # unchanged when no speaker
+    sid = hashlib.sha1(key.encode()).hexdigest()[:12]
     seg = {"segment_id": f"t_{sid}", "start_ms": start, "end_ms": end, "text": text, "source": source,
            "language": lang, "model": model, "words": words, "avg_logprob": avg_logprob, "untrusted": True}
     if speaker:

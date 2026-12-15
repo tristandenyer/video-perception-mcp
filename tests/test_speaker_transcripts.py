@@ -223,3 +223,18 @@ def test_long_names_are_shortened_only_for_display():
 
     a, b = _who({"speaker": "B" * 60 + "1"}), _who({"speaker": "B" * 60 + "2"})
     assert a != b and a.startswith("[" + "B" * 30 + "…") and len(a) < 45 and _who({}) == ""
+
+
+def test_a_closing_voice_tag_ends_the_speaker():
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v Dana>Hello</v> (music)\n"
+    assert [(c[2], c[3]) for c in parse_speaker_captions(vtt)] == [("Hello", "Dana"), ("(music)", None)]
+
+
+def test_same_words_from_two_speakers_get_distinct_ids(tmp_path):
+    from video_perception_mcp.analysis.transcript import segments_from_captions
+
+    f = tmp_path / "x.vtt"
+    f.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v Dana>Yes</v><v Lee>Yes</v>\n\n"
+                 "00:00:03.000 --> 00:00:04.000\n<v Dana>Ok</v><v Dana>Ok</v>\n")
+    segs = segments_from_captions("v_x", f, "en", "attached_captions")
+    assert len({s["segment_id"] for s in segs}) == len(segs) == 3  # Dana's repeated "Ok" merges as a duplicate
