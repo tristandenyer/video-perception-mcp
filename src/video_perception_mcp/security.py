@@ -27,7 +27,8 @@ def validate_video_id(video_id: str) -> str:
     return video_id
 
 
-def resolve_local_path(raw: str, allowed_roots: list[Path]) -> Path:
+def resolve_local_path(raw: str, allowed_roots: list[Path],
+                       extensions: frozenset[str] | set[str] | None = None) -> Path:
     """Resolve a user-supplied path and require it to sit inside an allowed root.
 
     Symlinks are resolved first, so a link pointing outside the roots is rejected.
@@ -49,9 +50,10 @@ def resolve_local_path(raw: str, allowed_roots: list[Path]) -> Path:
             f"{path.name} is outside the allowed directories. Add its folder to "
             "VIDEO_PERCEPTION_ALLOWED_ROOTS to allow it."
         )
-    if resolved.suffix.lower() not in VIDEO_EXTENSIONS:
+    allowed = VIDEO_EXTENSIONS if extensions is None else extensions
+    if resolved.suffix.lower() not in allowed:
         raise SourceError(
-            f"Unsupported file type '{resolved.suffix}'. Supported: {', '.join(sorted(VIDEO_EXTENSIONS))}."
+            f"Unsupported file type '{resolved.suffix}'. Supported: {', '.join(sorted(allowed))}."
         )
     return resolved
 

@@ -32,6 +32,8 @@ use get_descriptive_transcript and fill its gaps with describe_moments.
 
 If a video has audio but no transcript (inspect_video shows "speech"), call transcribe_audio before
 drawing conclusions about what is said. A missing transcript does not mean the video is silent.
+If the user has a transcript file for the recording (Zoom, Teams or notetaker export, .vtt or .srt),
+call attach_transcript first: its speaker names then appear in every transcript.
 
 Typical flow: inspect_video -> get_video_overview (one contact-sheet image + event list) ->
 inspect_segment / get_frames around the moments that matter -> get_frame at full resolution
@@ -150,7 +152,7 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
         start: OPT_TS = None,
         end: OPT_TS = None,
         query: Annotated[str | None, Field(description="Case-insensitive substring filter.")] = None,
-        source: Annotated[Literal["published_captions", "automatic_captions", "sidecar_captions",
+        source: Annotated[Literal["published_captions", "automatic_captions", "sidecar_captions", "attached_captions",
                                   "local_transcription"] | None, Field(description="Default: best available.")] = None,
         include_words: Annotated[bool, Field(description="Word timings (json format only).")] = False,
         max_segments: Annotated[int, Field(ge=1, le=2000)] = 2000,
@@ -315,6 +317,19 @@ def build_server(settings: Settings | None = None) -> tuple[MCPServer, VideoServ
     ) -> Content:
         """Search indexed text (transcripts, OCR, observations) and/or find visually similar moments."""
         return _call(svc.search, video_id, query, kinds, start, end, similar_to, limit)
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
+                                          open_world_hint=False), structured_output=False)
+    def attach_transcript(
+        video_id: VID,
+        path: Annotated[str, Field(description="Path to a .vtt or .srt transcript inside an allowed folder, "
+                                               "e.g. a Zoom, Teams or notetaker export.")],
+        language: Annotated[str | None, Field(description="ISO code, e.g. 'en'.")] = None,
+    ) -> Content:
+        """Use a transcript file the user already has (Zoom, Teams, Otter, Fireflies and other notetaker exports)
+        for this video. Speaker names in the file are kept, so get_transcript and get_descriptive_transcript show
+        who said what. Becomes the preferred transcript source for the video."""
+        return _call(svc.attach_transcript, video_id, path, language)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
                                           open_world_hint=False), structured_output=False)

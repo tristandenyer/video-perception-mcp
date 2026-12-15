@@ -136,6 +136,7 @@ about 30–50 ms; repeated requests are served from cache. More:
 | Get frames, speech, sound, motion and on-screen text for one interval in one call | `inspect_segment` |
 | Follow a talk or tutorial as a viewer would: speech + what was shown + what was pointed at | `get_descriptive_transcript`, `describe_moments` |
 | Read the transcript (compact text by default), or transcribe locally if there are no captions | `get_transcript`, `transcribe_audio` |
+| Use a transcript you already have (Zoom, Teams or notetaker export), with speaker names | `attach_transcript` |
 | Find scene cuts | `detect_scenes` |
 | Find when things move, and whether the camera pans, zooms or shakes | `detect_motion` |
 | Find impacts, clicks, silences and volume changes | `get_audio_events` |
@@ -169,8 +170,10 @@ shown, on your own computer.
 Works with recordings saved as files (Zoom local recordings, which are readable by default
 from `Documents/Zoom`; screen recordings), YouTube links, and Loom, Google Drive and Dropbox
 share links. [Meeting and recording products](docs/RECORDING_SOURCES.md) has short instructions for
-Zoom, Google Meet, Teams, Vimeo, Webex and others. It does not join
-live meetings or tell speakers apart.
+Zoom, Google Meet, Teams, Vimeo, Webex and others. It does not join live meetings. It shows
+who said what when the recording comes with a transcript file from Zoom, Teams or your
+notetaker (`.vtt` or `.srt`): save it next to the video with the same name, or ask the agent
+to attach it. It works alongside your notetaker, adding what was on screen to what was said.
 
 TikTok, Instagram and similar apps: save the video with the app's own download button, then
 analyze the file. The server does not download from these apps itself, because their terms
@@ -510,7 +513,7 @@ Please include your version in bug reports.
 
 ```bash
 uv sync --all-extras
-uv run pytest -q              # 170 tests, about 12 s
+uv run pytest -q              # 196 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
