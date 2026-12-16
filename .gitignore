@@ -19,3 +19,6 @@ CLAUDE.md
 pytest-of-*/
 uv-*.lock
 .ses
+
+# Build output
+dist/

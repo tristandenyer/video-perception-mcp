@@ -142,27 +142,31 @@ same `mcpServers` block as Claude Desktop to the existing settings object.
 
 ## Without cloning (uvx)
 
-Once the repository is public, a client can run the server straight from GitHub. `uv`
-downloads and caches it on first start, which takes 15 seconds or more; run the command once
-in a terminal first so the client does not time out:
+A client can run the server straight from PyPI. `uv` downloads and caches it on first start,
+which takes 15 seconds or more; run the command once in a terminal first so the client does
+not time out:
 
 ```bash
-uvx --python 3.12 --from "video-perception-mcp[all] @ git+https://github.com/tristandenyer/video-perception-mcp" \
-  video-perception-mcp doctor
+uvx --python 3.12 --from "video-perception-mcp[all]" video-perception-mcp doctor
 ```
 
 Then use `uvx` as the command, with these arguments:
 
 ```json
 "command": "uvx",
-"args": ["--python", "3.12", "--from",
-         "video-perception-mcp[all] @ git+https://github.com/tristandenyer/video-perception-mcp",
+"args": ["--python", "3.12", "--from", "video-perception-mcp[all]",
          "video-perception-mcp", "serve"]
 ```
 
 `--python 3.12` matters: without it, `uvx` may pick an older system Python and fail with
-"current Python version does not satisfy Python>=3.12". (Tested with a local path in place of
-the GitHub URL.)
+"current Python version does not satisfy Python>=3.12".
+
+To run one specific version, put it in the `--from` value: `"video-perception-mcp[all]==1.7.1"`.
+`uvx` keeps using the copy it cached first; to get a newer release, add `--refresh` once.
+
+To run the latest code from GitHub instead of a PyPI release, use
+`"video-perception-mcp[all] @ git+https://github.com/tristandenyer/video-perception-mcp"`
+as the `--from` value.
 
 ## ChatGPT
 

@@ -9,6 +9,16 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-16
+
+### Added
+- Published on PyPI. Run it without cloning: `uvx --python 3.12 --from "video-perception-mcp[all]" video-perception-mcp serve`.
+- Release tags now publish to PyPI automatically (GitHub Actions, PyPI trusted publishing; no API token is stored).
+
+### Changed
+- README links and images use full GitHub addresses, so they also work on the PyPI page.
+- docs/CLIENTS.md: the `uvx` setup uses the PyPI package; running from GitHub is still described.
+
 ## [1.7.0] - 2026-12-14
 
 Added
@@ -234,6 +244,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.7.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.1
 [1.7.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.0
 [1.6.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.6.0
 [1.5.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.5.0

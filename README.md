@@ -1,15 +1,17 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.png">
-    <img alt="video-perception-mcp" src="docs/assets/wordmark-light.png" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tristandenyer/video-perception-mcp/main/docs/assets/wordmark-dark.png">
+    <img alt="video-perception-mcp" src="https://raw.githubusercontent.com/tristandenyer/video-perception-mcp/main/docs/assets/wordmark-light.png" width="640">
   </picture>
 </h1>
+
+<!-- mcp-name: io.github.tristandenyer/video-perception-mcp -->
 
 <p align="center"><strong>Let your AI agent watch videos, not only read transcripts.</strong></p>
 
 <p align="center">
   <a href="https://github.com/tristandenyer/video-perception-mcp/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/tristandenyer/video-perception-mcp"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="https://github.com/tristandenyer/video-perception-mcp/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
   <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-0e7c6b">
 </p>
@@ -24,7 +26,7 @@ Works with public YouTube videos, Loom, Google Drive and Dropbox share links, di
 local files (`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API needed.
 
 <p align="center">
-  <img src="docs/assets/overview.png" width="900"
+  <img src="https://raw.githubusercontent.com/tristandenyer/video-perception-mcp/main/docs/assets/overview.png" width="900"
        alt="A YouTube trading lesson at 3:59 with a magenta box where the narrator says 'right here'; the descriptive transcript linking that phrase to the pointer and a saved description; a contact sheet of six moments; and the agent's answer naming what the speaker pointed at.">
 </p>
 <p align="center"><sub>Real output from this tool on a public YouTube lesson. The presenter's webcam is pixelated.</sub></p>
@@ -117,12 +119,12 @@ video has no captions) and on-screen text recognition. Everything else is standa
 computer vision and signal processing. The optional Gemini integration is the only part
 that can send data out, and it is off unless you turn it on.
 
-Details: [ARCHITECTURE.md](ARCHITECTURE.md). Why each choice was made:
-[DECISIONS.md](DECISIONS.md).
+Details: [ARCHITECTURE.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/ARCHITECTURE.md). Why each choice was made:
+[DECISIONS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/DECISIONS.md).
 
 Speed on an Apple M5: a 5-minute 720p video is ready in about 3–6 seconds; one frame takes
 about 30–50 ms; repeated requests are served from cache. More:
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+[docs/BENCHMARKS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/BENCHMARKS.md).
 
 ## What it can do
 
@@ -169,7 +171,7 @@ shown, on your own computer.
 
 Works with recordings saved as files (Zoom local recordings, which are readable by default
 from `Documents/Zoom`; screen recordings), YouTube links, and Loom, Google Drive and Dropbox
-share links. [Meeting and recording products](docs/RECORDING_SOURCES.md) has short instructions for
+share links. [Meeting and recording products](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/RECORDING_SOURCES.md) has short instructions for
 Zoom, Google Meet, Teams, Vimeo, Webex and others. It does not join live meetings. It shows
 who said what when the recording comes with a transcript file from Zoom, Teams or your
 notetaker (`.vtt` or `.srt`): save it next to the video with the same name, or ask the agent
@@ -197,7 +199,7 @@ the narrator pointed at:
 [00:16.1] POINT m16100 speaker says "Look at this", "right here": pointer at x 0.91, y 0.46 (middle right)
 ```
 
-<img src="docs/assets/bug-demo-pointer.jpg" alt="The frame the agent received: the pointer circles a wrong total of $547.50" width="560">
+<img src="https://raw.githubusercontent.com/tristandenyer/video-perception-mcp/main/docs/assets/bug-demo-pointer.jpg" alt="The frame the agent received: the pointer circles a wrong total of $547.50" width="560">
 
 It reported that the total was $547.50 instead of $61.50, found the cause (`cart.js:12`
 returned the shipping price as text, so `54 + "7.50"` became `"547.50"`), made a one-line
@@ -212,7 +214,7 @@ fix, and checked it with `node`.
 Doing the same by hand (watch, reproduce, trace the code, fix, test) is roughly 10 to 15
 minutes for an example this small. That is our estimate, not a measurement. The video, app,
 prompt, unedited agent report and steps to rerun it are in
-[examples/bug-demo](examples/bug-demo/).
+[examples/bug-demo](https://github.com/tristandenyer/video-perception-mcp/blob/main/examples/bug-demo/).
 
 ## Quick start: let your AI agent set it up
 
@@ -342,8 +344,8 @@ codex mcp add video-perception \
 Use the full path of `uv` (`which uv` on macOS and Linux, `where.exe uv` on Windows): desktop
 apps often cannot find `uv` otherwise.
 
-**VS Code, ChatGPT, running without cloning (`uvx`), file locations for each client, and
-which clients pass images to their model:** [docs/CLIENTS.md](docs/CLIENTS.md).
+**Install from PyPI without cloning (`uvx`), VS Code, ChatGPT, file locations for each client, and
+which clients pass images to their model:** [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md).
 
 | Client | Status |
 |---|---|
@@ -368,8 +370,8 @@ Paste a link or a path and ask a question. The agent chooses the tools.
 For a full investigation with a coverage report, use the `investigate_video` prompt (in
 Claude Code: `/mcp__video-perception__investigate_video`).
 
-More examples: [examples/workflows.md](examples/workflows.md) and
-[examples/prompts.md](examples/prompts.md).
+More examples: [examples/workflows.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/examples/workflows.md) and
+[examples/prompts.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/examples/prompts.md).
 
 ## The descriptive transcript
 
@@ -422,7 +424,7 @@ Images count as roughly (width x height) / 750 tokens in Claude. Other models di
 ## Configuration
 
 Everything is optional and set through environment variables, in your shell or in the
-client config's `env` block. Full list: [.env.example](.env.example).
+client config's `env` block. Full list: [.env.example](https://github.com/tristandenyer/video-perception-mcp/blob/main/.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -435,7 +437,7 @@ client config's `env` block. Full list: [.env.example](.env.example).
 | `VIDEO_PERCEPTION_ALLOW_CLOUD` | `0` | Must be `1`, plus `GEMINI_API_KEY`, before anything is sent to Gemini. |
 
 Custom inspection profiles: `<data_dir>/profiles.json` (see
-[examples/profiles.json](examples/profiles.json)).
+[examples/profiles.json](https://github.com/tristandenyer/video-perception-mcp/blob/main/examples/profiles.json)).
 
 ## Privacy and security
 
@@ -463,7 +465,7 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 - Captions, on-screen text, titles and descriptions come from the video's author and are
   labelled untrusted, so agents are told not to follow instructions found in them.
 
-Details and threat model: [SECURITY.md](SECURITY.md).
+Details and threat model: [SECURITY.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/SECURITY.md).
 
 ## Command line
 
@@ -491,13 +493,13 @@ uv run video-perception-mcp --help
 - No physical units (metres, km/h): there is no camera calibration.
 - Clients that do not pass images to their model can only use the text results.
 
-Full list and planned work: [ROADMAP.md](ROADMAP.md).
+Full list and planned work: [ROADMAP.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/ROADMAP.md).
 
 ## Versions and updates
 
 Versions follow [semantic versioning](https://semver.org/) and are published as
 [GitHub releases](https://github.com/tristandenyer/video-perception-mcp/releases). What
-changed in each one: [CHANGELOG.md](CHANGELOG.md). To be told about new versions, use
+changed in each one: [CHANGELOG.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/CHANGELOG.md). To be told about new versions, use
 **Watch → Custom → Releases** on the repository page.
 
 | To... | Run |
@@ -505,7 +507,7 @@ changed in each one: [CHANGELOG.md](CHANGELOG.md). To be told about new versions
 | See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
 | Update to the latest version | `git pull` then `uv sync --all-extras` in your clone, then restart your AI client |
 | Install one specific version | `git clone --branch v1.2.0 https://github.com/tristandenyer/video-perception-mcp` |
-| Run one specific version with `uvx` | add `@v1.0.2` to the end of the GitHub URL in the `uvx` command (see [docs/CLIENTS.md](docs/CLIENTS.md)) |
+| Run one specific version with `uvx` | use `video-perception-mcp[all]==1.7.1` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
 
 Please include your version in bug reports.
 
@@ -517,8 +519,8 @@ uv run pytest -q              # 196 tests, about 12 s
 ```
 
 The tests run against synthetic videos with known answers (scene cut times, when an object
-is hidden, when an impact sounds, where a pointer moves). See [TESTING.md](TESTING.md).
-Guidance for AI agents working on this code: [AGENTS.md](AGENTS.md).
+is hidden, when an impact sounds, where a pointer moves). See [TESTING.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/TESTING.md).
+Guidance for AI agents working on this code: [AGENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/AGENTS.md).
 
 Issues and pull requests are welcome. Please include the client, operating system and, for
 detection problems, a timestamp and a public video link if you can share one.
@@ -527,20 +529,20 @@ detection problems, a timestamp and a public video link if you can share one.
 
 | Document | What it covers |
 |---|---|
-| [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md) | Step-by-step setup written for an AI agent to follow |
-| [docs/CLIENTS.md](docs/CLIENTS.md) | Every supported client, config file locations, image support |
-| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common errors and fixes |
-| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Measured speed |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, data flow, storage |
-| [DECISIONS.md](DECISIONS.md) | Why each technology and approach was chosen |
-| [SECURITY.md](SECURITY.md) | Threat model and controls |
-| [TESTING.md](TESTING.md) | Test suite and synthetic ground truth |
-| [docs/RECORDING_SOURCES.md](docs/RECORDING_SOURCES.md) | Using Zoom, Google Meet, Teams, Loom, Vimeo and other recordings |
-| [ROADMAP.md](ROADMAP.md) | Planned work and known limitations |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
-| [examples/](examples/) | Client configs, prompts, worked examples |
+| [docs/AGENT_SETUP.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/AGENT_SETUP.md) | Step-by-step setup written for an AI agent to follow |
+| [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md) | Every supported client, config file locations, image support |
+| [docs/TROUBLESHOOTING.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/TROUBLESHOOTING.md) | Common errors and fixes |
+| [docs/BENCHMARKS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/BENCHMARKS.md) | Measured speed |
+| [ARCHITECTURE.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/ARCHITECTURE.md) | Components, data flow, storage |
+| [DECISIONS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/DECISIONS.md) | Why each technology and approach was chosen |
+| [SECURITY.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/SECURITY.md) | Threat model and controls |
+| [TESTING.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/TESTING.md) | Test suite and synthetic ground truth |
+| [docs/RECORDING_SOURCES.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/RECORDING_SOURCES.md) | Using Zoom, Google Meet, Teams, Loom, Vimeo and other recordings |
+| [ROADMAP.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/ROADMAP.md) | Planned work and known limitations |
+| [CHANGELOG.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/CHANGELOG.md) | What changed in each version |
+| [examples/](https://github.com/tristandenyer/video-perception-mcp/blob/main/examples/) | Client configs, prompts, worked examples |
 
 ## License
 
-[MIT](LICENSE). Dependencies (PyAV and the FFmpeg libraries it bundles, OpenCV, yt-dlp,
+[MIT](https://github.com/tristandenyer/video-perception-mcp/blob/main/LICENSE). Dependencies (PyAV and the FFmpeg libraries it bundles, OpenCV, yt-dlp,
 faster-whisper and others) keep their own licenses.
