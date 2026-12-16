@@ -41,7 +41,7 @@ class GeminiProvider:
         try:
             import google.genai  # noqa: F401
         except ImportError:
-            return False, "google-genai not installed (uv sync --extra gemini)."
+            return False, "google-genai not installed (pip install 'video-perception-mcp[gemini]'; in a clone: uv sync --extra gemini)."
         if not self._key():
             return False, "GEMINI_API_KEY is not set."
         if not self.settings.allow_cloud:

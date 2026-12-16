@@ -9,6 +9,15 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-16
+
+### Added
+- README: "Or install with pip" section, plus pip commands for installing a specific version and updating.
+- Each release tag now also updates the MCP Registry listing (GitHub OIDC sign-in; no stored token).
+
+### Fixed
+- Messages about missing extras (speech-to-text, on-screen text reading, Gemini) now give the pip command, not only the `uv sync` command that works in a clone.
+
 ## [1.7.1] - 2026-12-16
 
 ### Added
@@ -244,6 +253,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.7.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.2
 [1.7.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.1
 [1.7.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.0
 [1.6.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.6.0

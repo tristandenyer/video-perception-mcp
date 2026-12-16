@@ -1,5 +1,6 @@
-# Publishes to PyPI when a version tag (v1.2.3) is pushed.
-# Uses PyPI trusted publishing: no API token is stored in this repository.
+# Publishes to PyPI, then updates the MCP Registry listing, when a version tag (v1.2.3) is pushed.
+# Uses PyPI trusted publishing and GitHub OIDC sign-in for the registry: no tokens are stored
+# in this repository.
 name: Publish to PyPI
 
 on:
@@ -18,9 +19,37 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
-      - name: Check the tag matches the version in pyproject.toml
+      - name: Check the tag matches the versions in pyproject.toml and server.json
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match pyproject.toml version $version"; exit 1; }
+          for v in $(jq -r '.version, .packages[].version' server.json); do
+            test "v$v" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match server.json version $v"; exit 1; }
+          done
       - run: uv build
       - run: uv publish --trusted-publishing always
+
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download mcp-publisher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.8.33 -R modelcontextprotocol/registry -p mcp-publisher_linux_amd64.tar.gz
+          tar xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+      - name: Wait until PyPI serves the new version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          for i in $(seq 1 30); do
+            python3 -c "import json,sys,urllib.request; d=json.load(urllib.request.urlopen('https://pypi.org/pypi/video-perception-mcp/json')); sys.exit(0 if '$version' in d['releases'] else 1)" && exit 0
+            sleep 10
+          done
+          echo "PyPI does not list $version after 5 minutes"; exit 1
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

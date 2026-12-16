@@ -1,6 +1,6 @@
 [project]
 name = "video-perception-mcp"
-version = "1.7.1"
+version = "1.7.2"
 description = "Local-first video perception layer for AI agents, served over the Model Context Protocol."
 readme = "README.md"
 authors = [

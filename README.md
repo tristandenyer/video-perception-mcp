@@ -304,6 +304,21 @@ This makes small test videos on your computer and prints their folder plus the n
 to run (`video-perception-mcp inspect ".../test-media/scenes_text_flash.mp4"`). Run that
 command with `uv run` in front; it prints a `video_id` and the scenes it found.
 
+### Or install with pip
+
+The package is on [PyPI](https://pypi.org/project/video-perception-mcp/). It needs Python 3.12
+or newer; ffmpeg, Deno and Tesseract are still installed separately (see the table above).
+
+```bash
+python3.12 -m venv ~/.venvs/video-perception
+~/.venvs/video-perception/bin/pip install "video-perception-mcp[all]"
+~/.venvs/video-perception/bin/video-perception-mcp doctor
+```
+
+Then the client's command is `~/.venvs/video-perception/bin/video-perception-mcp serve`
+(write out the full path in place of `~`). To update: `pip install -U "video-perception-mcp[all]"`.
+To run without installing, use `uvx` (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)).
+
 ## Connect your AI client
 
 The client starts the server with this command (replace the path with your clone's folder;
@@ -505,7 +520,8 @@ changed in each one: [CHANGELOG.md](https://github.com/tristandenyer/video-perce
 | To... | Run |
 |---|---|
 | See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
-| Update to the latest version | `git pull` then `uv sync --all-extras` in your clone, then restart your AI client |
+| Update to the latest version | `git pull` then `uv sync --all-extras` in your clone (with pip: `pip install -U "video-perception-mcp[all]"`), then restart your AI client |
+| Install one specific version with pip | `pip install "video-perception-mcp[all]==1.7.2"` |
 | Install one specific version | `git clone --branch v1.2.0 https://github.com/tristandenyer/video-perception-mcp` |
 | Run one specific version with `uvx` | use `video-perception-mcp[all]==1.7.1` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
 
