@@ -114,7 +114,7 @@ def get_engine() -> OCREngine | None:
     except Exception as exc:  # noqa: BLE001
         errors.append(f"tesseract: {exc}")
     _ENGINE_ERR = ("No OCR engine available. On macOS install the 'ocr' extra "
-                   "(uv sync --extra ocr); elsewhere install tesseract. Details: " + "; ".join(errors))
+                   "(pip install 'video-perception-mcp[ocr]'; in a clone: uv sync --extra ocr); elsewhere install tesseract. Details: " + "; ".join(errors))
     return None
 
 

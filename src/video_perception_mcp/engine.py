@@ -857,7 +857,8 @@ class VideoService:
         if not meta.has_audio:
             raise ToolError("This video has no audio stream to transcribe.")
         if not transcript_mod.whisper_available():
-            raise ToolError("Local transcription needs the 'transcribe' extra: uv sync --extra transcribe")
+            raise ToolError("Local transcription needs the 'transcribe' extra: "
+                            "pip install 'video-perception-mcp[transcribe]' (in a clone: uv sync --extra transcribe)")
         model_name = model or self.settings.whisper_model
 
         def job(progress):
