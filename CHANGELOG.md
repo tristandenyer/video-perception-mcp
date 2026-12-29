@@ -9,6 +9,11 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+### Changed
+- The source package on PyPI (`.tar.gz`) is now written in the pax format, which PyPI will require.
+  Built with `uv_build` 0.14. Building the package yourself with `uv build` needs a recent `uv`
+  (tested with 0.14.0; 0.10.4 fails). Installing with `pip` or `uvx` is not affected.
+
 ## [1.9.0] - 2026-12-29
 
 ### Changed
