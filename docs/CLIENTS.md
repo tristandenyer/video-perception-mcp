@@ -161,7 +161,7 @@ Then use `uvx` as the command, with these arguments:
 `--python 3.12` matters: without it, `uvx` may pick an older system Python and fail with
 "current Python version does not satisfy Python>=3.12".
 
-To run one specific version, put it in the `--from` value: `"video-perception-mcp[all]==1.8.0"`.
+To run one specific version, put it in the `--from` value: `"video-perception-mcp[all]==1.9.0"`.
 `uvx` keeps using the copy it cached first; to get a newer release, add `--refresh` once.
 
 To run the latest code from GitHub instead of a PyPI release, use

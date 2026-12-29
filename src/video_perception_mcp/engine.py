@@ -11,6 +11,7 @@ import logging
 import math
 import re
 import contextlib
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
@@ -98,6 +99,9 @@ def check_fps(fps: float | None) -> float | None:
     return fps
 
 
+CLEANUP_INTERVAL_S = 6 * 3600
+
+
 class VideoService:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -111,22 +115,34 @@ class VideoService:
         self._pcm_cache: OrderedDict[str, tuple[np.ndarray, float]] = OrderedDict()
         self._cloud_guard = threading.Lock()  # serialises budgeted cloud calls
         self._pcm_guard = threading.Lock()  # worker threads share the cache
-        self._cleanup_on_start()
+        self._stop_cleanup = threading.Event()
+        self.clean_up()
 
-    def _cleanup_on_start(self) -> None:
+    def start_periodic_cleanup(self, interval_s: float = CLEANUP_INTERVAL_S) -> threading.Thread:
+        """Repeat the cleanup while the server runs, so a server left open for weeks also cleans up."""
+        def loop():
+            while not self._stop_cleanup.wait(interval_s):
+                self.clean_up()
+
+        thread = threading.Thread(target=loop, name="vr-cleanup", daemon=True)
+        thread.start()
+        return thread
+
+    def clean_up(self) -> None:
         """Remove leftovers from interrupted downloads, then apply the age and size limits."""
         try:
             removed = self.store.remove_orphans(self.settings.data_dir / "tmp")
             if any(removed.values()):
                 log.info("removed leftovers: %s", removed)
             self._apply_cache_limits()
-        except OSError as exc:  # cleanup must never stop the server from starting
+        except (OSError, sqlite3.Error) as exc:  # cleanup must never stop the server
             log.warning("cache cleanup skipped: %s", exc)
 
     def _apply_cache_limits(self, protect: str | None = None) -> list[str]:
         gone: list[str] = []
         if self.settings.cache_max_age_days is not None:
-            gone += self.store.expire_unused(self.settings.cache_max_age_days)  # a new video was just used
+            gone += self.store.expire_unused(  # a new video was just used, so it is safe
+                self.settings.cache_max_age_days, downloads_only=not self.settings.cache_max_age_includes_local)
         gone += self.store.evict_to_limit(self.settings.cache_limit_bytes, protect=protect)
         if gone:
             with self._pcm_guard:
@@ -1513,6 +1529,7 @@ class VideoService:
         vids = self.store.list_videos()
         return ToolOutput({"videos": vids, "total_cached_bytes": sum(v["cached_bytes"] for v in vids),
                            "cache_limit_bytes": self.settings.cache_limit_bytes,
+                           "downloads_deleted_after_days_unused": self.settings.cache_max_age_days,
                            "data_dir": str(self.settings.data_dir)})
 
     def clear_cache(self, video_id: str | None = None, all_videos: bool = False,

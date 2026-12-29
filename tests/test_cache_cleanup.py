@@ -121,3 +121,100 @@ def test_failed_youtube_download_leaves_nothing(tmp_path, monkeypatch):
     with pytest.raises(SourceError, match="YouTube download failed"):
         yt.YouTubeAdapter().resolve("https://www.youtube.com/watch?v=dQw4w9WgXcQ", s, video_dir_for)
     assert not dest.exists()
+
+
+# ---- 1.9.0: downloads are deleted after 7 unused days by default ----
+
+def _add_local(st: Store, vid: str, src) -> None:
+    src.write_bytes(b"mine")
+    meta = VideoMetadata(video_id=vid, source_kind="local_file", source_ref=src.name, duration_s=10.0, width=2,
+                         height=2, has_audio=False)
+    st.upsert_video(meta, src, owns_source=False)
+    (st.video_dir(vid) / "audio.npy").write_bytes(b"analysis")
+
+
+@pytest.fixture
+def aged(tmp_path, monkeypatch):
+    """One old download, one recent download, and old analysis of the user's own file."""
+    monkeypatch.delenv("VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS", raising=False)
+    own = tmp_path / "my-recording.mp4"
+
+    def build():
+        s = load_settings(data_dir=tmp_path / "data")
+        st = Store(s.db_path, s.videos_dir)
+        _add(st, "yt_olddownload")
+        _add(st, "yt_newdownload")
+        _add_local(st, "v_mylocalfile", own)
+        _set_last_access(st, "yt_olddownload", time.time() - 8 * DAY)
+        _set_last_access(st, "yt_newdownload", time.time() - 6 * DAY)
+        _set_last_access(st, "v_mylocalfile", time.time() - 90 * DAY)
+        return s, st, own
+    return build
+
+
+def _start(s) -> set[str]:
+    svc = VideoService(s)
+    try:
+        return {v["video_id"] for v in svc.store.list_videos()}
+    finally:
+        svc.executor.shutdown(wait=True)
+
+
+def test_default_deletes_old_downloads_only(aged):
+    s, st, own = aged()
+    assert s.cache_max_age_days == 7
+    assert _start(s) == {"yt_newdownload", "v_mylocalfile"}
+    assert not (st.videos_dir / "yt_olddownload").exists()
+    assert own.read_bytes() == b"mine"
+
+
+def test_age_set_by_the_user_also_covers_local_analysis_but_never_the_file(aged, monkeypatch):
+    monkeypatch.setenv("VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS", "7")
+    s, st, own = aged()
+    assert _start(s) == {"yt_newdownload"}
+    assert not (st.videos_dir / "v_mylocalfile").exists()
+    assert own.read_bytes() == b"mine"
+
+
+@pytest.mark.parametrize("value, days", [("off", None), ("OFF", None), ("never", None), ("0", None), ("-1", None),
+                                         ("", 7.0), ("1", 1.0), ("0.5", 0.5), ("30", 30.0)])
+def test_age_setting_values(tmp_path, monkeypatch, value, days):
+    monkeypatch.setenv("VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS", value)
+    assert load_settings(data_dir=tmp_path / "d").cache_max_age_days == days
+
+
+def test_off_keeps_everything(aged, monkeypatch):
+    monkeypatch.setenv("VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS", "off")
+    assert len(_start(aged()[0])) == 3
+
+
+def test_using_a_video_restarts_its_days(aged):
+    s, st, _ = aged()
+    st.get_video("yt_olddownload")
+    assert "yt_olddownload" in _start(s)
+
+
+def test_cleanup_repeats_while_the_server_runs(aged, tmp_path):
+    svc = VideoService(load_settings(data_dir=tmp_path / "data"))
+    try:
+        _, st, _ = aged()  # the old download appears after the start-up cleanup
+        svc.start_periodic_cleanup(interval_s=0.05)
+        end = time.time() + 5
+        while (st.videos_dir / "yt_olddownload").exists() and time.time() < end:
+            time.sleep(0.02)
+        assert not (st.videos_dir / "yt_olddownload").exists()
+        assert (st.videos_dir / "yt_newdownload" / "source.mp4").exists()
+    finally:
+        svc._stop_cleanup.set()
+        svc.executor.shutdown(wait=True)
+
+
+def test_the_real_server_starts_the_repeating_cleanup(tmp_path, monkeypatch):
+    from video_perception_mcp import server
+
+    started = []
+    monkeypatch.setenv("VIDEO_PERCEPTION_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(VideoService, "start_periodic_cleanup", lambda self, *a: started.append(True))
+    monkeypatch.setattr(type(server.build_server(load_settings())[0]), "run", lambda self, *a, **k: None)
+    server.run("stdio")
+    assert started == [True]

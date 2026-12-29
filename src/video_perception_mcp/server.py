@@ -459,7 +459,8 @@ def run(transport: str = "stdio", host: str | None = None, port: int | None = No
     logging.basicConfig(level=os.environ.get("VIDEO_PERCEPTION_LOG_LEVEL", "INFO"), stream=sys.stderr,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = load_settings()
-    mcp, _svc = build_server(settings)
+    mcp, svc = build_server(settings)
+    svc.start_periodic_cleanup()
     if transport == "stdio":
         mcp.run("stdio")
         return

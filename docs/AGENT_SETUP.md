@@ -119,8 +119,8 @@ Report in a few lines:
 2. How to use it: paste a YouTube URL or a local video path and ask a question.
 3. Optional features and how to turn them on: Gemini analysis (needs their API key and
    `VIDEO_PERCEPTION_ALLOW_CLOUD=1`), Deno for YouTube, `VIDEO_PERCEPTION_ALLOWED_ROOTS`.
-4. Where downloads are cached: `~/.local/share/video-perception-mcp` (20 GB limit, oldest
-   removed first; `clear_video_cache` deletes).
+4. Where downloads are cached: `~/.local/share/video-perception-mcp` (deleted after 7 days
+   without use, 20 GB limit; `clear_video_cache` deletes them now).
 
 ## Troubleshooting
 

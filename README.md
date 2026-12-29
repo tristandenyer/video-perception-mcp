@@ -25,6 +25,9 @@ here" in the narration to what was on screen at that moment.
 Works with public YouTube and TikTok videos, Loom, Google Drive and Dropbox share links, direct video links and
 local files (`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API needed.
 
+**Cleans up after itself:** downloaded videos are deleted automatically after 7 days without
+use. Your own video files are never deleted. [How cleanup works](#automatic-cleanup-of-downloaded-videos).
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/tristandenyer/video-perception-mcp/main/docs/assets/overview.png" width="900"
        alt="A YouTube trading lesson at 3:59 with a magenta box where the narrator says 'right here'; the descriptive transcript linking that phrase to the pointer and a saved description; a contact sheet of six moments; and the agent's answer naming what the speaker pointed at.">
@@ -43,6 +46,7 @@ local files (`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API ne
 - [Using it](#using-it)
 - [The descriptive transcript](#the-descriptive-transcript)
 - [How much it costs in tokens](#how-much-it-costs-in-tokens)
+- [Automatic cleanup of downloaded videos](#automatic-cleanup-of-downloaded-videos)
 - [Configuration](#configuration)
 - [Privacy and security](#privacy-and-security)
 - [Command line](#command-line)
@@ -105,7 +109,7 @@ flowchart LR
 1. You give your AI agent a video and a question.
 2. The agent calls this server's tools over MCP. The first time a video is used, the server
    downloads or opens it and builds an index (scene cuts, screen changes, audio levels),
-   cached on your computer.
+   cached on your computer. Downloads are [deleted after 7 days without use](#automatic-cleanup-of-downloaded-videos).
 3. The tools return real frames, measurements and text. The agent looks at the frames
    itself, and can save what it saw (`describe_moments`) so later answers need no images.
 4. The agent answers with timestamps and says which parts of the video it checked.
@@ -237,7 +241,7 @@ video, and tells you what it did. It will ask before installing system packages.
 | Operating system | macOS: tested on Apple Silicon. Linux and Windows: install steps below; not yet tested by the project. Reports welcome. |
 | [uv](https://docs.astral.sh/uv/) | Python package manager. Installs Python 3.12 for you if needed. |
 | ffmpeg | Needed to download YouTube videos. |
-| Disk | About 400 MB for dependencies; the speech-to-text model downloads on first use (75–500 MB depending on size); downloaded videos are cached (limit 20 GB by default). |
+| Disk | About 400 MB for dependencies; the speech-to-text model downloads on first use (75–500 MB depending on size); downloaded videos are kept until 7 days after their last use (limit 20 GB). |
 | Optional: Deno | Helps YouTube downloads for some videos. |
 | Linux and Windows: Tesseract | Reads on-screen text. macOS uses its built-in text recognition instead. Without it, everything except on-screen text reading still works. |
 
@@ -437,6 +441,38 @@ agent reads. Measured on a 38-minute YouTube trading lesson:
 
 Images count as roughly (width x height) / 750 tokens in Claude. Other models differ.
 
+## Automatic cleanup of downloaded videos
+
+When you give the server a link, it saves a copy of the video on your computer so later
+questions are fast. Those copies are deleted for you:
+
+| What | When it is deleted |
+|---|---|
+| A downloaded video, with its transcript, notes and other analysis | 7 days after it was last used |
+| The least recently used videos and analysis | As soon as the total goes above 20 GB |
+| Pieces of a failed download | Right away; if the program was stopped mid-download, once they are a day old |
+| **Your own video files** | **Never.** They are read where they are, not copied. |
+
+Using a video again restarts its 7 days. If a deleted video is needed later, paste the link
+again and it is downloaded again.
+
+Cleanup runs when the server starts, after each new video, and every 6 hours while the server is
+running. It cannot run while the server is off, so an old video may stay until the next start.
+
+Saved analysis of your own files (transcripts, notes, extracted audio) is kept until the 20 GB
+limit, unless you set the number of days yourself; then the same number applies to it.
+
+To change it:
+
+- **Keep downloads longer or shorter:** set `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS`, for example `1`
+  or `30`. `off` turns the age limit off.
+- **Delete now:** ask your agent to "clear the video cache", or run `video-perception-mcp clear --all`.
+  For one video, use `video-perception-mcp clear <video_id>`.
+- **See what is stored:** `video-perception-mcp list`. Files are in `~/.local/share/video-perception-mcp`.
+
+Images saved by the command line tool to `video-perception-mcp-out/` are not cleaned up
+automatically.
+
 ## Configuration
 
 Everything is optional and set through environment variables, in your shell or in the
@@ -447,7 +483,7 @@ client config's `env` block. Full list: [.env.example](https://github.com/trista
 | `VIDEO_PERCEPTION_ALLOWED_ROOTS` | Movies, Videos, Downloads, Desktop, Documents/Zoom | Folders local videos may be read from (separated by `:`, or `;` on Windows). Set it to use videos stored elsewhere. |
 | `VIDEO_PERCEPTION_DATA_DIR` | `~/.local/share/video-perception-mcp` | Index database and downloaded videos. |
 | `VIDEO_PERCEPTION_CACHE_LIMIT_BYTES` | 20 GB | Oldest-used videos are removed above this. |
-| `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS` | off | Remove cached videos not used for this many days. |
+| `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS` | 7 | Delete downloaded videos not used for this many days. `off` = never. See [Automatic cleanup](#automatic-cleanup-of-downloaded-videos). |
 | `VIDEO_PERCEPTION_YOUTUBE_MAX_HEIGHT` | 720 | Highest resolution downloaded from YouTube. |
 | `VIDEO_PERCEPTION_WHISPER_MODEL` | `small` | Local speech-to-text model (`tiny` is faster, `large-v3` more accurate). |
 | `VIDEO_PERCEPTION_ALLOW_CLOUD` | `0` | Must be `1`, plus `GEMINI_API_KEY`, before anything is sent to Gemini. |
@@ -458,6 +494,7 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 ## Privacy and security
 
 - Videos are processed on your computer. Local files are read where they are, never copied.
+- Downloaded videos are deleted after 7 days without use. Your own files are never deleted.
 - Only folders you allow can be read. Default: the Movies, Videos, Downloads, Desktop and Documents/Zoom
   folders in your home folder. Set `VIDEO_PERCEPTION_ALLOWED_ROOTS` to add others.
 - Remote URLs must point to public internet addresses; private network addresses are refused.
@@ -525,9 +562,9 @@ changed in each one: [CHANGELOG.md](https://github.com/tristandenyer/video-perce
 |---|---|
 | See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
 | Update to the latest version | `git pull` then `uv sync --all-extras` in your clone (with pip: `pip install -U "video-perception-mcp[all]"`), then restart your AI client |
-| Install one specific version with pip | `pip install "video-perception-mcp[all]==1.8.0"` |
+| Install one specific version with pip | `pip install "video-perception-mcp[all]==1.9.0"` |
 | Install one specific version | `git clone --branch v1.2.0 https://github.com/tristandenyer/video-perception-mcp` |
-| Run one specific version with `uvx` | use `video-perception-mcp[all]==1.8.0` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
+| Run one specific version with `uvx` | use `video-perception-mcp[all]==1.9.0` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
 
 Please include your version in bug reports.
 

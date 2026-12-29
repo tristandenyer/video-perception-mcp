@@ -223,12 +223,14 @@ class Store:
             return {r["video_id"] for r in c.execute(
                 "SELECT DISTINCT video_id FROM jobs WHERE status IN ('queued','running')").fetchall()}
 
-    def expire_unused(self, max_age_days: float) -> list[str]:
-        """Delete cached videos whose last use is older than ``max_age_days`` (busy ones are kept)."""
+    def expire_unused(self, max_age_days: float, downloads_only: bool = False) -> list[str]:
+        """Delete cached videos whose last use is older than ``max_age_days`` (busy ones are kept).
+        With ``downloads_only``, saved analysis of the user's local files is kept."""
         cutoff = time.time() - max_age_days * 86400
         with self.conn() as c:
             old = [r["video_id"] for r in c.execute(
-                "SELECT video_id FROM videos WHERE last_access < ?", (cutoff,)).fetchall()]
+                "SELECT video_id FROM videos WHERE last_access < ? AND (owns_source=1 OR ?=0)",
+                (cutoff, int(downloads_only))).fetchall()]
         busy = self.busy_video_ids()
         return [self.delete_video(v)["video_id"] for v in old if v not in busy]
 

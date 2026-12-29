@@ -33,11 +33,25 @@ def _env_float(name: str, default: float) -> float:
     return float(raw) if raw not in (None, "") else default
 
 
+def _env_days(name: str, default: float) -> float | None:
+    """A number of days. ``off``, ``none``, ``never`` or 0 means no limit (None)."""
+    raw = (_env(name) or "").strip().lower()
+    if not raw:
+        return default
+    if raw in {"off", "none", "never", "no", "false"}:
+        return None
+    days = float(raw)
+    return days if days > 0 else None
+
+
 def _env_paths(name: str) -> list[Path]:
     raw = _env(name)
     if not raw:
         return []
     return [Path(p).expanduser().resolve() for p in raw.split(os.pathsep) if p.strip()]
+
+
+DEFAULT_CACHE_MAX_AGE_DAYS = 7.0
 
 
 class Settings(BaseModel):
@@ -59,7 +73,10 @@ class Settings(BaseModel):
     network_timeout_s: float = Field(30.0)
     cache_limit_bytes: int = Field(20 * 1024**3, description="Evict least-recently-used videos above this.")
     cache_max_age_days: float | None = Field(
-        None, description="Delete cached videos not used for this many days. Off by default.")
+        DEFAULT_CACHE_MAX_AGE_DAYS, description="Delete downloaded videos not used for this many days. None = never.")
+    cache_max_age_includes_local: bool = Field(
+        False, description="Also delete saved analysis of local files by age. On when the user sets the age limit "
+        "themselves. The local files are never deleted.")
     max_frames_per_call: int = Field(48)
     max_image_width: int = Field(1920, description="Largest width a frame may be returned at unless original=True.")
     default_frame_width: int = Field(768)
@@ -133,7 +150,8 @@ def load_settings(**overrides: object) -> Settings:
         gemini_input_usd_per_mtok=float(v) if (v := _env("GEMINI_INPUT_USD_PER_MTOK")) else None,
         gemini_output_usd_per_mtok=float(v) if (v := _env("GEMINI_OUTPUT_USD_PER_MTOK")) else None,
         cloud_budget_usd=float(v) if (v := _env("CLOUD_BUDGET_USD")) else None,
-        cache_max_age_days=float(v) if (v := _env("CACHE_MAX_AGE_DAYS")) else None,
+        cache_max_age_days=_env_days("CACHE_MAX_AGE_DAYS", DEFAULT_CACHE_MAX_AGE_DAYS),
+        cache_max_age_includes_local=bool((_env("CACHE_MAX_AGE_DAYS") or "").strip()),
         http_host=_env("HTTP_HOST", "127.0.0.1"),
         http_port=_env_int("HTTP_PORT", 8765),
     )

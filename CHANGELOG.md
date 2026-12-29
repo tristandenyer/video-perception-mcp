@@ -9,6 +9,21 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-29
+
+### Changed
+- Downloaded videos are now deleted automatically 7 days after they were last used, together with
+  their transcripts, notes and other analysis. Before, the age limit was off and only the 20 GB
+  limit applied. The first start of this version deletes downloads that are already older than that.
+  To keep them, set `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS` to a larger number or to `off` before
+  updating. Your own video files are never deleted.
+- `VIDEO_PERCEPTION_CACHE_MAX_AGE_DAYS` accepts `off`, and `0` now also means off.
+
+### Added
+- Cleanup also runs every 6 hours while the server is running, not only at start and after a new video.
+- `list_cached_videos` shows after how many unused days downloads are deleted.
+- README: "Automatic cleanup of downloaded videos".
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
@@ -266,6 +281,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.9.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.9.0
 [1.8.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.8.0
 [1.7.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.2
 [1.7.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.1
