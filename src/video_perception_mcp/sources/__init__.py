@@ -19,7 +19,7 @@ from ..config import Settings
 @dataclass
 class ResolvedSource:
     video_id: str
-    kind: str  # local_file | http_file | youtube | loom | google_drive | dropbox
+    kind: str  # local_file | http_file | youtube | loom | google_drive | dropbox | tiktok
     ref: str  # what we show to agents (URL or file name)
     path: Path  # local file to decode
     owns_file: bool  # True if the file lives in our cache and may be deleted
@@ -53,7 +53,8 @@ def get_adapters() -> list[SourceAdapter]:
     from .gdrive import GoogleDriveAdapter
     from .local import LocalFileAdapter
     from .loom import LoomAdapter
+    from .tiktok import TikTokAdapter
     from .youtube import YouTubeAdapter
 
     return [YouTubeAdapter(), LoomAdapter(), GoogleDriveAdapter(), DropboxAdapter(),
-            HttpFileAdapter(), LocalFileAdapter()]
+            TikTokAdapter(), HttpFileAdapter(), LocalFileAdapter()]

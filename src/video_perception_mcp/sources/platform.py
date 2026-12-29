@@ -1,4 +1,4 @@
-"""Shared download path for hosted-video platforms fetched with yt-dlp (Loom, Vimeo, Google Drive).
+"""Shared download path for hosted-video platforms fetched with yt-dlp (Loom, Google Drive, Dropbox, TikTok).
 
 Each platform adapter supplies a yt-dlp extractor that checks the owner's download setting
 before anything is fetched. This module runs it with the project's limits (duration, size,

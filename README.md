@@ -22,7 +22,7 @@ ability to look at video: real frames at any timestamp, frame-by-frame stepping,
 motion, on-screen text, sound events, and a **descriptive transcript** that links "look right
 here" in the narration to what was on screen at that moment.
 
-Works with public YouTube videos, Loom, Google Drive and Dropbox share links, direct video links and
+Works with public YouTube and TikTok videos, Loom, Google Drive and Dropbox share links, direct video links and
 local files (`.mp4 .mov .webm .mkv .avi`). Runs on your computer. No paid API needed.
 
 <p align="center">
@@ -76,7 +76,7 @@ This server gives the agent its own eyes on the video:
 flowchart LR
     user(["You"])
     agent["AI agent<br/>Claude Code, Codex,<br/>Cursor, ..."]
-    src["YouTube, Loom, Drive, Dropbox<br/>video URL<br/>local file"]
+    src["YouTube, TikTok, Loom, Drive, Dropbox<br/>video URL<br/>local file"]
     gemini["Gemini API<br/>optional, off by default,<br/>only with your consent"]
 
     user <-->|"question ⇄ answer<br/>with timestamps"| agent
@@ -130,7 +130,7 @@ about 30–50 ms; repeated requests are served from cache. More:
 
 | You want the agent to... | Tool |
 |---|---|
-| Open a YouTube, Loom, Google Drive or Dropbox link, a direct video URL or a local file | `inspect_video` |
+| Open a YouTube, TikTok, Loom, Google Drive or Dropbox link, a direct video URL or a local file | `inspect_video` |
 | See the whole video in one image, with scenes and events to check | `get_video_overview` |
 | See the exact frame at a timestamp, cropped, or at original resolution | `get_frame` |
 | Step through a moment at 0.1–60 fps or every native frame | `get_frames` |
@@ -177,9 +177,10 @@ who said what when the recording comes with a transcript file from Zoom, Teams o
 notetaker (`.vtt` or `.srt`): save it next to the video with the same name, or ask the agent
 to attach it. It works alongside your notetaker, adding what was on screen to what was said.
 
-TikTok, Instagram and similar apps: save the video with the app's own download button, then
-analyze the file. The server does not download from these apps itself, because their terms
-forbid automated downloading.
+TikTok: paste the link, including short share links (`tiktok.com/t/...`). It works when the
+video is public and its creator allows downloads. TikTok's terms restrict automated
+downloading, so check that your use is allowed. Instagram and similar apps: save the video with
+the app's own download button, then analyze the file.
 
 ### Example: a bug video becomes a fix in 34 seconds
 
@@ -462,6 +463,9 @@ Custom inspection profiles: `<data_dir>/profiles.json` (see
 - Remote URLs must point to public internet addresses; private network addresses are refused.
 - YouTube: public videos only. No logins or cookies are used, so private, members-only,
   age-restricted and DRM-protected videos are not accessed.
+- TikTok: public videos only, and only when the creator allows downloads. The setting is checked
+  first, and the link is refused if downloads are off or the setting cannot be confirmed. No
+  logins or browser cookies are used. Photo posts, profiles and live streams are not supported.
 - Loom: share links only when the owner allows viewers to download the video. The setting is
   checked first, and the link is refused if downloads are off or the setting cannot be
   confirmed. Password-protected and workspace-only Looms are refused. Loom's transcript is
@@ -521,9 +525,9 @@ changed in each one: [CHANGELOG.md](https://github.com/tristandenyer/video-perce
 |---|---|
 | See your version | `uv run video-perception-mcp --version` (also shown by `doctor`, and reported to your AI client when it connects) |
 | Update to the latest version | `git pull` then `uv sync --all-extras` in your clone (with pip: `pip install -U "video-perception-mcp[all]"`), then restart your AI client |
-| Install one specific version with pip | `pip install "video-perception-mcp[all]==1.7.2"` |
+| Install one specific version with pip | `pip install "video-perception-mcp[all]==1.8.0"` |
 | Install one specific version | `git clone --branch v1.2.0 https://github.com/tristandenyer/video-perception-mcp` |
-| Run one specific version with `uvx` | use `video-perception-mcp[all]==1.7.1` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
+| Run one specific version with `uvx` | use `video-perception-mcp[all]==1.8.0` as the `--from` value (see [docs/CLIENTS.md](https://github.com/tristandenyer/video-perception-mcp/blob/main/docs/CLIENTS.md)) |
 
 Please include your version in bug reports.
 

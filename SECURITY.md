@@ -33,7 +33,7 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
 
 ## Known gaps
 
-- **yt-dlp** makes its own requests to YouTube, Loom, Google and Dropbox hosts; the SSRF check covers
+- **yt-dlp** makes its own requests to YouTube, TikTok, Loom, Google and Dropbox hosts; the SSRF check covers
   the canonical watch or share URL only.
 - **Google Drive download permission**: only Drive's download link is used, which Drive
   refuses when the owner has turned off downloading for viewers. yt-dlp's stock Drive
@@ -45,10 +45,16 @@ titles and descriptions, and web pages the agent read earlier. The main risks ar
   downloader refuses any redirect to a Dropbox host. The behaviour
   with downloads turned off has not been tested against a live link yet, because that
   setting needs a paid Dropbox plan.
-- **Cached remote videos**: once a YouTube, Loom, Drive or Dropbox video is downloaded, later
+- **Cached remote videos**: once a YouTube, TikTok, Loom, Drive or Dropbox video is downloaded, later
   requests with the same link are served from the local cache without asking the platform
   again, so a link the owner has since revoked still works on this computer until the cache
   entry is cleared or expires.
+- **TikTok download permission**: TikTok links are fetched only when the video page reports that
+  the creator allows downloads (`downloadSetting` 0, with a download address present). yt-dlp's
+  stock TikTok extractor ignores that setting, so this project wraps it and checks first. TikTok
+  does not document the setting; if it changes, links are refused rather than fetched. Short
+  links are followed only on TikTok's own hosts, with the same address check as direct
+  downloads. TikTok's terms restrict automated downloading; complying with them is up to the user.
 - **Loom download permission**: Loom links are fetched only when Loom reports that the owner
   allows downloads (`download_enabled`). yt-dlp's stock Loom extractor ignores that setting,
   so this project wraps it and checks first; if Loom changes how it reports the setting,

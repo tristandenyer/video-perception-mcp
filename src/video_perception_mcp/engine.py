@@ -224,7 +224,8 @@ class VideoService:
         for a in self.adapters:
             if a.matches(source):
                 return a
-        raise ToolError("Unsupported source. Give a local video path, a direct video URL, or a YouTube URL.")
+        raise ToolError("Unsupported source. Give a local video path, a direct video URL, or a YouTube, "
+                        "TikTok, Loom, Google Drive or Dropbox link.")
 
     def inspect(self, source: str, wait_for_index: bool = True) -> ToolOutput:
         source = (source or "").strip()
@@ -240,12 +241,20 @@ class VideoService:
                 raise ToolError(str(exc)) from exc
             vid = self._local_id_cache(source)
         url_key = None
-        if vid is None and adapter.name == "http_file":
+        if vid is None and adapter.name in ("http_file", "tiktok"):
             url_key = hashlib.sha1(source.encode()).hexdigest()
             vid = self.store.get_artifact("_urls", "url_id", url_key)
+        if vid is None and adapter.name == "tiktok":
+            try:  # a short link hides the video id; find it first so a video already on disk is reused
+                source = adapter.expand(source, self.settings)
+            except (SourceError, SecurityError) as exc:
+                raise ToolError(str(exc)) from exc
+            vid = adapter.stable_id(source)
         if vid and (got := self.store.get_video(vid)) and got[1].exists():
             meta = got[0]
             cached = True
+            if url_key:
+                self.store.put_artifact("_urls", "url_id", url_key, meta.video_id)
         else:
             try:
                 resolved = adapter.resolve(source, self.settings, self.store.video_dir)

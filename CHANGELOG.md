@@ -9,6 +9,19 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-29
+
+### Added
+- TikTok links: full video links (`tiktok.com/@name/video/...`) and short share links
+  (`tiktok.com/t/...`, `vm.tiktok.com/...`). A video is downloaded only when it is public and its
+  creator allows downloads. The setting is checked first, and the link is refused when downloads
+  are off or the setting cannot be confirmed. No logins or browser cookies are used. TikTok's own
+  captions are used when it provides them.
+- Different short links to the same TikTok reuse one download.
+
+### Changed
+- The "Unsupported source" message now lists every supported kind of link.
+
 ## [1.7.2] - 2026-12-16
 
 ### Added
@@ -253,6 +266,7 @@ First public version.
   and drawn marks, with saved descriptions of moments.
 - Optional Gemini analysis, off by default and gated by explicit consent.
 
+[1.8.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.8.0
 [1.7.2]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.2
 [1.7.1]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.1
 [1.7.0]: https://github.com/tristandenyer/video-perception-mcp/releases/tag/v1.7.0

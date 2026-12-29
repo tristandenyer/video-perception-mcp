@@ -3,13 +3,13 @@
 How to give your agent a recording from the tools people use every day. There are two
 ways in:
 
-- **Paste a link.** Works for YouTube, Loom, Google Drive and Dropbox.
+- **Paste a link.** Works for YouTube, TikTok, Loom, Google Drive and Dropbox.
 - **Give a file.** Works for everything else: download the recording, then give the agent
   its path. Files are readable from Movies, Videos, Downloads, Desktop and Documents/Zoom by
   default. To use another folder, add it to `VIDEO_PERCEPTION_ALLOWED_ROOTS`.
 
-Links only work when the owner lets viewers download the video. The server checks that
-setting first and refuses the link when downloads are off. No logins, cookies or passwords
+Loom, Google Drive, Dropbox and TikTok links only work when the owner lets viewers download the
+video. The server checks that setting first and refuses the link when downloads are off. No logins, cookies or passwords
 are used.
 
 | Product | Paste a link? | What to do |
@@ -24,7 +24,8 @@ are used.
 | [Webex](#webex) | No | Download the recording from your Webex site. |
 | [Wistia, Vidyard](#wistia-and-vidyard) | No | Download from your account, then give the file. |
 | [Fathom, Gong, Grain, tl;dv, Otter, Riverside](#ai-notetakers-and-recording-studios) | No | Download the video, and the transcript as `.vtt` or `.srt` if offered, then give the files. |
-| [TikTok, Instagram](#tiktok-and-instagram) | No | Save with the app's download button, then give the file. |
+| [TikTok](#tiktok) | Yes | Paste the link. The video must be public and the creator must allow downloads. |
+| [Instagram](#instagram) | No | Save with the app's download button, then give the file. |
 
 ## YouTube
 
@@ -103,10 +104,20 @@ then give the agent the file. Some plans or admin settings turn downloads off. I
 product also exports the transcript as `.vtt` or `.srt`, download that too to get speaker
 names (see [Transcripts with speaker names](#transcripts-with-speaker-names)).
 
-## TikTok and Instagram
+## TikTok
+
+Paste the link: the full one (`tiktok.com/@name/video/…`) or a short share link
+(`tiktok.com/t/…`, `vm.tiktok.com/…`). The video must be public, and its creator must allow
+downloads. If downloads are off, ask the creator for the file. TikTok's captions are used when
+it provides them; otherwise transcribe locally. Photo posts, profiles, sounds and live streams
+are not supported.
+
+TikTok's terms restrict automated downloading. Checking that your use is allowed is up to you.
+
+## Instagram
 
 Save the video with the app's own download button, then give the agent the file. The server
-does not download from these apps itself, because their terms forbid automated downloading.
+does not download from Instagram itself.
 
 ## Transcripts with speaker names
 

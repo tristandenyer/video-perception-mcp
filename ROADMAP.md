@@ -26,7 +26,7 @@ Ordered by value to the core goal (agents reaching evidence-based conclusions ab
 8. **MLX-Whisper backend** for faster transcription on Apple GPUs; speaker diarization option.
 9. **Audio event classification** (optional local model) to name sound categories as
    `model_interpretation`, separate from the measured transients.
-10. **More sources**: Loom (1.4.0), Google Drive (1.5.0) and Dropbox (1.6.0) are done. Vimeo links need a
+10. **More sources**: Loom (1.4.0), Google Drive (1.5.0), Dropbox (1.6.0) and TikTok (1.8.0) are done. Vimeo links need a
    signed-in account to download, so they are not planned. OneDrive and SharePoint links are
    not supported yet: the public link we tested led to a Microsoft sign-in. Next: Zoom share links once their terms are checked; screen
    recording ingestion; live stream segments (record a window, then analyse).
